@@ -6077,5 +6077,125 @@ setLookup(lookupOn);setShowEn(showEn);updateVoiceButtons();updateTabbar((documen
 setTimeout(function(){var active=document.querySelector('.screen.on');if(active&&active.id==='s-home'&&document.getElementById('guide-bubble').hidden)guideScreen('s-home');},600);olWake();olGuideScarf();setTimeout(olPeek,800);
 setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var c=document.querySelector('.screen.on .hb-dog');if(c&&r<.5)ollieAct(c,r<.2?'nod':r<.35?'look':'tilt',1800);else if(r>.75)ollie(r>.9?'tilt':'nod');},7000);
 </script>
+<style>
+#coach-launch{position:fixed;z-index:110;right:12px;bottom:calc(88px + env(safe-area-inset-bottom))}
+#coach-launch,#coach button{padding:.6rem .85rem;border:0;border-radius:9px;background:#395c61;color:white;font:inherit;cursor:pointer}
+#coach{position:fixed;box-sizing:border-box;width:min(92vw,420px);margin:auto;padding:1.2rem;border:1px solid #d9cbbb;border-radius:16px;background:#fff9ef;color:#302720}
+#coach::backdrop{background:#25201bb0}
+#coach h2{margin:0 0 .8rem}
+#coach label{display:block;margin-top:.65rem}
+#coach input,#coach select{box-sizing:border-box;width:100%;font:inherit;padding:.4rem}
+#coach [hidden]{display:none}
+@media print{#coach-launch,#coach{display:none}}
+</style>
+<button type="button" id="coach-launch">语音陪练 · Voice coach</button>
+<dialog id="coach" aria-labelledby="coach-title">
+  <h2 id="coach-title">语音陪练 · Voice coach</h2>
+  <label for="coach-topic">练习主题 · Practice topic</label>
+  <select id="coach-topic">
+    <option value="comment">写小红书评论 · Write a comment</option>
+    <option value="recap">复述挑战视频 · Recap a challenge video</option>
+    <option value="roleplay">和创作者聊天 · Chat with a creator</option>
+  </select>
+  <label for="coach-code">班级访问码 · Class access code</label>
+  <input type="password" id="coach-code" autocomplete="off">
+  <p>开始后，麦克风音频会发送给 OpenAI。<br>Starting sends microphone audio to OpenAI.</p>
+  <p id="coach-status" role="status"></p>
+  <button type="button" id="coach-start">开始对话 · Start</button>
+  <button type="button" id="coach-close">结束并关闭 · Close</button>
+  <button type="button" id="coach-play" hidden>播放回复 · Enable audio</button>
+  <audio id="coach-audio" autoplay playsinline></audio>
+</dialog>
+<script>
+(() => {
+  const get = (id) => document.getElementById(id);
+  const dialog = get('coach');
+  const start = get('coach-start');
+  const play = get('coach-play');
+  const audio = get('coach-audio');
+  const status = get('coach-status');
+  let active;
+
+  function end(message = '') {
+    const call = active;
+    active = null;
+    if (call) {
+      clearTimeout(call.timer);
+      call.abort.abort();
+      call.stream?.getTracks().forEach(track => track.stop());
+      call.peer?.close();
+    }
+    audio.pause();
+    audio.srcObject = null;
+    play.hidden = true;
+    start.disabled = false;
+    status.textContent = message;
+  }
+
+  get('coach-launch').onclick = () => dialog.showModal();
+  get('coach-close').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => end());
+  window.addEventListener('pagehide', () => end());
+  play.onclick = () => audio.play().then(() => { play.hidden = true; }).catch(() => {
+    status.textContent = '请检查音频设置。 · Check your audio settings.';
+  });
+  start.onclick = async () => {
+    if (active) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+      status.textContent = '请用 HTTPS 或 localhost 打开网站。 · Open via HTTPS or localhost.';
+      return;
+    }
+    const call = {abort:new AbortController()};
+    const topic = get('coach-topic').value;
+    const code = get('coach-code').value;
+    active = call;
+    start.disabled = true;
+    status.textContent = '等待麦克风权限… · Waiting for microphone permission…';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      if (active !== call) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      call.stream = stream;
+      status.textContent = '正在连接… · Connecting…';
+      call.timer = setTimeout(() => end('连接超时。 · Connection timed out.'), 40000);
+      const peer = call.peer = new RTCPeerConnection();
+      for (const track of stream.getAudioTracks()) peer.addTrack(track, stream);
+      peer.ontrack = (event) => {
+        if (active !== call) return;
+        audio.srcObject = event.streams[0] || new MediaStream([event.track]);
+        audio.play().catch(() => { if (active === call) play.hidden = false; });
+      };
+      peer.onconnectionstatechange = () => {
+        if (active === call && peer.connectionState === 'failed') end('连接已断开。 · Connection lost.');
+      };
+      const events = peer.createDataChannel('oai-events');
+      events.onopen = () => {
+        if (active !== call) return;
+        clearTimeout(call.timer);
+        call.timer = setTimeout(() => end('练习时间到。 · Practice time is up.'), 300000);
+        status.textContent = '可以说话了 · Ready';
+        events.send(JSON.stringify({type:'response.create'}));
+      };
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      const reply = await fetch('./api/voice', {
+        method:'POST', signal:call.abort.signal,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({topic,code,sdp:peer.localDescription.sdp})
+      });
+      if (!reply.ok) {
+        const error = await reply.json().catch(() => ({}));
+        throw new Error(error.message || '语音服务不可用。 · Voice service unavailable.');
+      }
+      await peer.setRemoteDescription({type:'answer',sdp:await reply.text()});
+    } catch (error) {
+      if (active !== call) return;
+      end(error.name === 'NotAllowedError' ? '请允许访问麦克风。 · Allow microphone access.' : error.message);
+    }
+  };
+})();
+</script>
 </body>
 </html>
