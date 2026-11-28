@@ -6280,19 +6280,28 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
       await resumed;
       await prepareMicrophone(call);
       if (active !== call) return;
-      const reply = await fetch('./api/voice', {
+      const voiceEndpoint = location.origin === 'https://jiahangwu2024.github.io'
+        ? 'https://participateinchinesesocialmedia.onrender.com/api/voice'
+        : './api/voice';
+      const reply = await fetch(voiceEndpoint, {
         method:'POST', signal:call.abort.signal,
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({topic:get('coach-topic').value, code:get('coach-code').value})
       });
       const session = await reply.json().catch(() => ({}));
       if (!reply.ok || !session.token || !session.setup) {
-        throw new Error(session.message || '请用 Render 网址打开语音陪练。 · Open the coach on the Render site.');
+        throw new Error(session.message || '语音服务暂时未就绪，请稍后重试。 · Voice service is not ready. Try again shortly.');
       }
       if (active === call) connect(call,session);
     } catch (error) {
       if ((call && active !== call) || error.name === 'AbortError') return;
-      end(error.name === 'NotAllowedError' ? '请允许访问麦克风。 · Allow microphone access.' : error.message);
+      if (error.name === 'NotAllowedError') {
+        end('请允许访问麦克风。 · Allow microphone access.');
+      } else if (error instanceof TypeError) {
+        end('无法连到语音后端。请确认 Render 部署已上线，稍后重试。 · Voice server unavailable.');
+      } else {
+        end(error.message);
+      }
     }
   };
 })();

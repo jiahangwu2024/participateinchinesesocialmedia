@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent
+GITHUB_PAGES_ORIGIN = "https://jiahangwu2024.github.io"
 PUBLIC = {
     "index.html", "sw.js", "manifest.json", "content.json", "covered.json",
     "dict-v1.txt", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
@@ -130,15 +131,43 @@ class CourseHandler(SimpleHTTPRequestHandler):
     def problem(self, status, message):
         self.reply(status, json.dumps({"message": message}).encode(), "application/json")
 
+    def end_headers(self):
+        if self.path == "/api/voice":
+            self.send_header("Vary", "Origin")
+            if self.headers.get("Origin") == GITHUB_PAGES_ORIGIN:
+                self.send_header("Access-Control-Allow-Origin", GITHUB_PAGES_ORIGIN)
+                if self.command == "OPTIONS":
+                    self.send_header("Vary", "Access-Control-Request-Method, Access-Control-Request-Headers")
+                    self.send_header("Access-Control-Allow-Methods", "POST")
+                    self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        super().end_headers()
+
+    def do_OPTIONS(self):
+        if self.path != "/api/voice" or self.headers.get("Origin") != GITHUB_PAGES_ORIGIN:
+            return self.problem(403, "Origin not allowed.")
+        method = self.headers.get("Access-Control-Request-Method")
+        headers = {
+            name.strip().lower()
+            for name in self.headers.get("Access-Control-Request-Headers", "").split(",")
+            if name.strip()
+        }
+        if method != "POST" or not headers <= {"content-type"}:
+            return self.problem(403, "Request not allowed.")
+        self.send_response(204)
+        self.end_headers()
+
     def do_POST(self):
         routes = {"/api/voice": self.voice, "/api/pronounce": self.pronounce}
         if self.path not in routes:
             return self.problem(404, "Endpoint unavailable.")
+        supplied_origin = self.headers.get("Origin", "")
+        from_github = self.path == "/api/voice" and supplied_origin == GITHUB_PAGES_ORIGIN
         try:
-            origin = urlsplit(self.headers.get("Origin", ""))
+            origin = urlsplit(supplied_origin)
+            same_site = origin.scheme in {"http", "https"} and origin.netloc == self.headers.get("Host")
         except ValueError:
-            return self.problem(403, "Invalid origin.")
-        if origin.scheme not in {"http", "https"} or origin.netloc != self.headers.get("Host"):
+            same_site = False
+        if not from_github and not same_site:
             return self.problem(403, "Open the feature from the course site.")
         if self.headers.get_content_type() != "application/json":
             return self.problem(415, "Expected JSON.")
