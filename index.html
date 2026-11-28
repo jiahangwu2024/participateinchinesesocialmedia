@@ -6281,7 +6281,7 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
       await prepareMicrophone(call);
       if (active !== call) return;
       const voiceEndpoint = location.origin === 'https://jiahangwu2024.github.io'
-        ? 'https://participateinchinesesocialmedia.onrender.com/api/voice'
+        ? 'https://participateinchinesesocialmedia-3.onrender.com/api/voice'
         : './api/voice';
       const reply = await fetch(voiceEndpoint, {
         method:'POST', signal:call.abort.signal,
