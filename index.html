@@ -6099,22 +6099,51 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
   </select>
   <label for="coach-code">班级访问码 · Class access code</label>
   <input type="password" id="coach-code" autocomplete="off">
-  <p>开始后，麦克风音频会发送给 OpenAI。<br>Starting sends microphone audio to OpenAI.</p>
+  <p>开始后，麦克风音频会发送给 Google Gemini。<br>Starting sends microphone audio to Google Gemini.</p>
   <p id="coach-status" role="status"></p>
   <button type="button" id="coach-start">开始对话 · Start</button>
   <button type="button" id="coach-close">结束并关闭 · Close</button>
-  <button type="button" id="coach-play" hidden>播放回复 · Enable audio</button>
-  <audio id="coach-audio" autoplay playsinline></audio>
 </dialog>
 <script>
 (() => {
   const get = (id) => document.getElementById(id);
   const dialog = get('coach');
   const start = get('coach-start');
-  const play = get('coach-play');
-  const audio = get('coach-audio');
   const status = get('coach-status');
   let active;
+
+  // Buffer about 100 ms per message. Gemini accepts PCM at the device's sample rate.
+  const microphoneProcessor = `
+    class CourseMicrophone extends AudioWorkletProcessor {
+      constructor() {
+        super();
+        this.buffer = new ArrayBuffer(Math.round(sampleRate / 10) * 2);
+        this.view = new DataView(this.buffer);
+        this.used = 0;
+      }
+      process(inputs) {
+        const samples = inputs[0]?.[0];
+        if (!samples) return true;
+        for (const sample of samples) {
+          const value = Math.max(-1, Math.min(1, sample));
+          this.view.setInt16(this.used, value * (value < 0 ? 32768 : 32767), true);
+          this.used += 2;
+          if (this.used === this.buffer.byteLength) {
+            this.port.postMessage(this.buffer);
+            this.used = 0;
+          }
+        }
+        return true;
+      }
+    }
+    registerProcessor('course-microphone', CourseMicrophone);
+  `;
+
+  function clearPlayback(call) {
+    for (const source of call.playing) source.stop();
+    call.playing.clear();
+    call.playAt = call.context.currentTime;
+  }
 
   function end(message = '') {
     const call = active;
@@ -6123,75 +6152,146 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
       clearTimeout(call.timer);
       call.abort.abort();
       call.stream?.getTracks().forEach(track => track.stop());
-      call.peer?.close();
+      call.socket?.close();
+      call.processor?.disconnect();
+      call.context.close().catch(() => {});
     }
-    audio.pause();
-    audio.srcObject = null;
-    play.hidden = true;
-    start.disabled = false;
     status.textContent = message;
+    start.disabled = false;
+  }
+
+  function playChunk(call, encoded) {
+    const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+    const count = Math.floor(bytes.length / 2);
+    if (!count) return;
+    const view = new DataView(bytes.buffer);
+    const buffer = call.context.createBuffer(1, count, 24000);
+    const samples = buffer.getChannelData(0);
+    for (let index = 0; index < count; index++) {
+      samples[index] = view.getInt16(index * 2, true) / 32768;
+    }
+    const source = call.context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(call.context.destination);
+    source.onended = () => { call.playing.delete(source); source.disconnect(); };
+    call.playing.add(source);
+    const when = Math.max(call.playAt, call.context.currentTime + 0.03);
+    source.start(when);
+    call.playAt = when + buffer.duration;
+  }
+
+  async function prepareMicrophone(call) {
+    const moduleUrl = URL.createObjectURL(new Blob([microphoneProcessor], {type:'text/javascript'}));
+    try {
+      await call.context.audioWorklet.addModule(moduleUrl);
+    } finally {
+      URL.revokeObjectURL(moduleUrl);
+    }
+    if (active !== call) return;
+    const processor = call.processor = new AudioWorkletNode(call.context, 'course-microphone', {
+      numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1], channelCount:1
+    });
+    processor.port.onmessage = ({data}) => {
+      if (!call.ready || active !== call || call.socket?.readyState !== WebSocket.OPEN) return;
+      if (call.socket.bufferedAmount > 256 * 1024) {
+        end('网络连接太慢，请重试。 · Connection too slow. Please try again.');
+        return;
+      }
+      const bytes = new Uint8Array(data);
+      let raw = '';
+      for (const byte of bytes) raw += String.fromCharCode(byte);
+      call.socket.send(JSON.stringify({realtimeInput:{audio:{
+        data:btoa(raw), mimeType:'audio/pcm;rate=' + call.context.sampleRate
+      }}}));
+    };
+    processor.onprocessorerror = () => {
+      if (active === call) end('麦克风处理失败。 · Microphone processing failed.');
+    };
+    const source = call.context.createMediaStreamSource(call.stream);
+    source.connect(processor);
+    // The processor outputs silence, so students do not hear their own microphone.
+    processor.connect(call.context.destination);
+  }
+
+  function connect(call, session) {
+    const endpoint = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
+    const socket = call.socket = new WebSocket(endpoint + '?access_token=' + encodeURIComponent(session.token));
+    socket.binaryType = 'arraybuffer';
+    socket.onopen = () => socket.send(JSON.stringify({setup:session.setup}));
+    socket.onmessage = ({data}) => {
+      if (active !== call) return;
+      try {
+        const message = JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data));
+        if (message.error) throw new Error('Gemini returned an error');
+        if (message.setupComplete && !call.ready) {
+          call.ready = true;
+          clearTimeout(call.timer);
+          call.timer = setTimeout(() => end('练习时间到。 · Practice time is up.'), 300000);
+          socket.send(JSON.stringify({realtimeInput:{text:'请用普通话问好，并提出这个主题的第一个问题。'}}));
+          status.textContent = '可以说话了 · Ready';
+        }
+        const content = message.serverContent;
+        if (content?.interrupted) clearPlayback(call);
+        for (const part of content?.modelTurn?.parts || []) {
+          if (part.inlineData?.mimeType?.startsWith('audio/pcm') && part.inlineData.data) {
+            playChunk(call, part.inlineData.data);
+          }
+        }
+      } catch {
+        end('Gemini 回复出错，请重试。 · Gemini response failed. Please try again.');
+      }
+    };
+    socket.onerror = () => {
+      if (active === call) end('连接 Gemini 失败。 · Could not connect to Gemini.');
+    };
+    socket.onclose = ({code}) => {
+      if (active === call) end('Gemini 连接已结束。 · Gemini connection ended (' + code + ').');
+    };
   }
 
   get('coach-launch').onclick = () => dialog.showModal();
-  get('coach-close').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => end());
+  get('coach-close').onclick = () => { end(); dialog.close(); };
+  dialog.addEventListener('cancel', () => end());
   window.addEventListener('pagehide', () => end());
-  play.onclick = () => audio.play().then(() => { play.hidden = true; }).catch(() => {
-    status.textContent = '请检查音频设置。 · Check your audio settings.';
-  });
+
   start.onclick = async () => {
     if (active) return;
-    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
-      status.textContent = '请用 HTTPS 或 localhost 打开网站。 · Open via HTTPS or localhost.';
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.AudioWorkletNode) {
+      status.textContent = '请用支持麦克风的浏览器，通过 HTTPS 打开网站。 · Open via HTTPS in a browser with microphone support.';
       return;
     }
-    const call = {abort:new AbortController()};
-    const topic = get('coach-topic').value;
-    const code = get('coach-code').value;
-    active = call;
-    start.disabled = true;
-    status.textContent = '等待麦克风权限… · Waiting for microphone permission…';
+    let call;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      const context = new AudioContext();
+      call = active = {context, abort:new AbortController(), playing:new Set(), playAt:0};
+      start.disabled = true;
+      const resumed = context.resume();
+      // Handle the audio promise immediately, even if the permissions prompt stays open.
+      resumed.catch(() => {});
+      status.textContent = '等待麦克风权限… · Waiting for microphone permission…';
+      const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
       if (active !== call) {
         stream.getTracks().forEach(track => track.stop());
         return;
       }
       call.stream = stream;
-      status.textContent = '正在连接… · Connecting…';
-      call.timer = setTimeout(() => end('连接超时。 · Connection timed out.'), 40000);
-      const peer = call.peer = new RTCPeerConnection();
-      for (const track of stream.getAudioTracks()) peer.addTrack(track, stream);
-      peer.ontrack = (event) => {
-        if (active !== call) return;
-        audio.srcObject = event.streams[0] || new MediaStream([event.track]);
-        audio.play().catch(() => { if (active === call) play.hidden = false; });
-      };
-      peer.onconnectionstatechange = () => {
-        if (active === call && peer.connectionState === 'failed') end('连接已断开。 · Connection lost.');
-      };
-      const events = peer.createDataChannel('oai-events');
-      events.onopen = () => {
-        if (active !== call) return;
-        clearTimeout(call.timer);
-        call.timer = setTimeout(() => end('练习时间到。 · Practice time is up.'), 300000);
-        status.textContent = '可以说话了 · Ready';
-        events.send(JSON.stringify({type:'response.create'}));
-      };
-      const offer = await peer.createOffer();
-      await peer.setLocalDescription(offer);
+      status.textContent = '正在连接 Gemini… · Connecting to Gemini…';
+      call.timer = setTimeout(() => end('连接超时。 · Connection timed out.'), 60000);
+      await resumed;
+      await prepareMicrophone(call);
+      if (active !== call) return;
       const reply = await fetch('./api/voice', {
         method:'POST', signal:call.abort.signal,
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({topic,code,sdp:peer.localDescription.sdp})
+        body:JSON.stringify({topic:get('coach-topic').value, code:get('coach-code').value})
       });
-      if (!reply.ok) {
-        const error = await reply.json().catch(() => ({}));
-        throw new Error(error.message || '语音服务不可用。 · Voice service unavailable.');
+      const session = await reply.json().catch(() => ({}));
+      if (!reply.ok || !session.token || !session.setup) {
+        throw new Error(session.message || '请用 Render 网址打开语音陪练。 · Open the coach on the Render site.');
       }
-      await peer.setRemoteDescription({type:'answer',sdp:await reply.text()});
+      if (active === call) connect(call,session);
     } catch (error) {
-      if (active !== call) return;
+      if ((call && active !== call) || error.name === 'AbortError') return;
       end(error.name === 'NotAllowedError' ? '请允许访问麦克风。 · Allow microphone access.' : error.message);
     }
   };

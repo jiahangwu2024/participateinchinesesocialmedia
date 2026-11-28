@@ -1,5 +1,6 @@
 """Serve the existing course from the repository root and relay voice requests."""
 import argparse
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from hmac import compare_digest
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -7,8 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from xml.sax.saxutils import escape
@@ -27,34 +27,33 @@ TOPICS = {
 VOICES = {"f": "zh-CN-XiaoxiaoNeural", "m": "zh-CN-YunyangNeural"}
 
 
-def openai_answer(offer, topic, key):
-    boundary = secrets.token_hex(20)
-    session = {
-        "type": "realtime",
-        "model": os.environ.get("OPENAI_REALTIME_MODEL", "gpt-realtime-2.1"),
-        "instructions": (
+def gemini_session(topic, key):
+    model = "models/gemini-3.8-live"
+    setup = {
+        "model": model,
+        "generationConfig": {"responseModalities": ["AUDIO"]},
+        "systemInstruction": {"parts": [{"text": (
             "You are the Mandarin coach for 玩转中国社媒. Greet the student briefly. "
             "Use short, natural Mandarin, one question each turn. Offer one concrete phrasing improvement "
             "after each answer. Explain in English briefly if asked. Do not ask for personal information. "
             + TOPICS[topic]
-        ),
-        "audio": {"output": {"voice": "marin"}},
+        )}]},
     }
-    parts = []
-    for name, mime, value in (
-        ("sdp", "application/sdp", offer),
-        ("session", "application/json", json.dumps(session)),
-    ):
-        parts.append(
-            f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n'
-            f'Content-Type: {mime}\r\n\r\n{value}\r\n'
-        )
-    request = Request("https://api.openai.com/v1/realtime/calls", headers={
-        "Authorization": f"Bearer {key}",
-        "Content-Type": f"multipart/form-data; boundary={boundary}",
-    }, data=("".join(parts) + f"--{boundary}--\r\n").encode())
-    with urlopen(request, timeout=25) as response:
-        return response.read()
+    now = datetime.now(timezone.utc)
+    request = Request("https://generativelanguage.googleapis.com/v1beta/auth_tokens", headers={
+        "x-goog-api-key": key,
+        "Content-Type": "application/json",
+    }, data=json.dumps({
+        "uses": 1,
+        "newSessionExpireTime": (now + timedelta(minutes=1)).isoformat(timespec="seconds"),
+        "expireTime": (now + timedelta(minutes=6)).isoformat(timespec="seconds"),
+        "bidiGenerateContentSetup": setup,
+    }).encode())
+    with urlopen(request, timeout=20) as response:
+        token = json.load(response).get("name")
+    if not isinstance(token, str) or not token.startswith("auth_tokens/"):
+        raise ValueError("Invalid token response")
+    return {"token": token, "setup": setup}
 
 
 def azure_audio(text, voice, region, key):
@@ -145,8 +144,7 @@ class CourseHandler(SimpleHTTPRequestHandler):
             return self.problem(415, "Expected JSON.")
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            limit = 32768 if self.path == "/api/voice" else 4096
-            if not 0 < size <= limit:
+            if not 0 < size <= 4096:
                 raise ValueError()
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
@@ -160,18 +158,27 @@ class CourseHandler(SimpleHTTPRequestHandler):
             return self.problem(502, "语音服务暂时不可用。 · Voice provider unavailable.")
 
     def voice(self, data):
-        offer, topic, code = (data.get(name) for name in ("sdp", "topic", "code"))
-        if not all(isinstance(v, str) for v in (offer, topic, code)):
-            return self.problem(400, "Invalid voice request.")
-        if not offer.startswith("v=0") or topic not in TOPICS:
+        topic, code = data.get("topic"), data.get("code")
+        if not isinstance(topic, str) or topic not in TOPICS or not isinstance(code, str):
             return self.problem(400, "Invalid voice request.")
         required = os.environ.get("VOICE_ACCESS_CODE", "")
         if required and not compare_digest(required.encode(), code.encode(errors="surrogatepass")):
             return self.problem(401, "访问码不正确。 · Incorrect access code.")
-        key = os.environ.get("OPENAI_API_KEY")
+        key = os.environ.get("GEMINI_API_KEY")
         if not key:
-            return self.problem(503, "语音服务尚未配置 API 密钥。 · Voice API key is not configured.")
-        self.reply(200, openai_answer(offer, topic, key), "application/sdp")
+            return self.problem(503, "尚未配置 Gemini API 密钥。 · Gemini API key is not configured.")
+        try:
+            session = gemini_session(topic, key)
+        except HTTPError as error:
+            if error.code == 429:
+                return self.problem(429, "Gemini 使用额度暂时用完了。 · Gemini quota reached.")
+            if error.code in {400, 401, 403}:
+                self.log_error("Gemini token request rejected (%s)", error.code)
+                return self.problem(502, "请管理员检查 Gemini 密钥和 Live API 权限。 · Check Gemini credentials and Live API access.")
+            raise
+        except ValueError:
+            return self.problem(502, "Gemini 未返回有效会话。 · Gemini did not return a valid session.")
+        self.reply(200, json.dumps(session).encode(), "application/json")
 
     def pronounce(self, data):
         text, voice = data.get("text"), data.get("voice")
