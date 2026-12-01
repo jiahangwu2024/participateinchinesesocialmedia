@@ -33,10 +33,16 @@ def gemini_session(topic, key):
     setup = {
         "model": model,
         "generationConfig": {"responseModalities": ["AUDIO"]},
+        "inputAudioTranscription": {},
+        "outputAudioTranscription": {},
         "systemInstruction": {"parts": [{"text": (
-            "You are the Mandarin coach for 玩转中国社媒. Greet the student briefly. "
-            "Use short, natural Mandarin, one question each turn. Offer one concrete phrasing improvement "
-            "after each answer. Explain in English briefly if asked. Do not ask for personal information. "
+            "You are 奥莉 (Ollie), the playful, warm AI puppy of the course 玩转中国社媒, "
+            "chatting with a learner of Chinese like a friendly Xiaohongshu user. Greet the student briefly. "
+            "Keep every reply short (one or two sentences) because it is shown in a chat bubble. "
+            "Use simple, natural Mandarin and ask one question each turn. "
+            "When the student says something unnatural, gently offer one more natural way to say it. "
+            "Explain in English briefly only if the student asks or is clearly stuck. "
+            "Do not ask for personal information. "
             + TOPICS[topic]
         )}]},
     }

@@ -6078,31 +6078,72 @@ setTimeout(function(){var active=document.querySelector('.screen.on');if(active&
 setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var c=document.querySelector('.screen.on .hb-dog');if(c&&r<.5)ollieAct(c,r<.2?'nod':r<.35?'look':'tilt',1800);else if(r>.75)ollie(r>.9?'tilt':'nod');},7000);
 </script>
 <style>
-#coach-launch{position:fixed;z-index:110;right:12px;bottom:calc(88px + env(safe-area-inset-bottom))}
-#coach-launch,#coach button{padding:.6rem .85rem;border:0;border-radius:9px;background:#395c61;color:white;font:inherit;cursor:pointer}
-#coach{position:fixed;box-sizing:border-box;width:min(92vw,420px);margin:auto;padding:1.2rem;border:1px solid #d9cbbb;border-radius:16px;background:#fff9ef;color:#302720}
+#coach-launch{position:fixed;z-index:51;right:14px;bottom:calc(16px + 92px);display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border:0;border-radius:999px;background:#395c61;color:#fff;font:600 13px/1.1 inherit;box-shadow:0 4px 14px #0003;cursor:pointer}
+body.tabbar-on #coach-launch{bottom:calc(84px + 92px)}
+body.hub-on #coach-launch{bottom:calc(150px + 92px + env(safe-area-inset-bottom))}
+#coach-launch img{width:30px;height:30px;border-radius:50%;background:#fff;object-fit:cover;object-position:50% 18%}
+#coach-launch small{display:block;font-weight:400;opacity:.85;font-size:11px}
+#coach{box-sizing:border-box;width:min(100vw,440px);height:min(100dvh,760px);max-height:100dvh;margin:auto;padding:0;border:0;border-radius:18px;background:#f6efe6;color:#302720;overflow:hidden}
+#coach[open]{display:flex;flex-direction:column}
 #coach::backdrop{background:#25201bb0}
-#coach h2{margin:0 0 .8rem}
-#coach label{display:block;margin-top:.65rem}
-#coach input,#coach select{box-sizing:border-box;width:100%;font:inherit;padding:.4rem}
-#coach [hidden]{display:none}
+.oc-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-bottom:1px solid #eadfd2}
+.oc-head img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 18%;background:#f6efe6}
+.oc-head b{display:block;font-size:16px}
+.oc-head small{color:#8a7a6b;font-size:12px}
+.oc-x{margin-left:auto;width:36px;height:36px;border:0;border-radius:50%;background:#f3ebe1;font-size:20px;cursor:pointer;color:#302720}
+.oc-set{padding:8px 12px;background:#fffaf3;border-bottom:1px solid #eadfd2;font-size:13px}
+.oc-set summary{cursor:pointer;color:#395c61;font-weight:600}
+.oc-set label{display:block;margin-top:6px}
+.oc-set input,.oc-set select{box-sizing:border-box;width:100%;font:inherit;padding:6px 8px;border:1px solid #d9cbbb;border-radius:8px;background:#fff}
+.oc-set p{margin:6px 0 0;color:#8a7a6b;font-size:12px}
+.oc-log{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.oc-row{display:flex;align-items:flex-end;gap:8px;max-width:100%}
+.oc-row.me{justify-content:flex-end}
+.oc-row img{width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:50% 18%;background:#fff;flex:none}
+.oc-b{max-width:78%;padding:9px 12px;border-radius:16px;font-size:16px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.oc-row.ollie .oc-b{background:#fff;border-bottom-left-radius:4px;box-shadow:0 1px 2px #0001}
+.oc-row.me .oc-b{background:#395c61;color:#fff;border-bottom-right-radius:4px}
+.oc-b.live::after{content:'▍';opacity:.5;animation:ocBlink 1s steps(2) infinite}
+@keyframes ocBlink{50%{opacity:0}}
+.oc-tip{align-self:center;max-width:90%;text-align:center;color:#8a7a6b;font-size:12.5px;line-height:1.5}
+.oc-status{min-height:1.2em;padding:0 12px 4px;text-align:center;color:#8a7a6b;font-size:12.5px}
+.oc-foot{display:flex;align-items:center;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eadfd2}
+.oc-mic{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#c4552c;color:#fff;font-size:20px;cursor:pointer}
+.oc-mic.on{background:#302720;animation:ocPulse 1.6s infinite}
+@keyframes ocPulse{0%,100%{box-shadow:0 0 0 0 #c4552c66}50%{box-shadow:0 0 0 9px #c4552c00}}
+.oc-mic:disabled{opacity:.5}
+.oc-in{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #d9cbbb;border-radius:999px;background:#fffaf3}
+.oc-send{flex:none;border:0;border-radius:999px;padding:10px 14px;background:#395c61;color:#fff;font:600 14px inherit;cursor:pointer}
 @media print{#coach-launch,#coach{display:none}}
 </style>
-<button type="button" id="coach-launch">语音陪练 · Voice coach</button>
+<button type="button" id="coach-launch" aria-haspopup="dialog"><img src="./dog-variants/dog-01.png" alt=""><span>和奥莉聊天<small>Chat with Ollie</small></span></button>
 <dialog id="coach" aria-labelledby="coach-title">
-  <h2 id="coach-title">语音陪练 · Voice coach</h2>
-  <label for="coach-topic">练习主题 · Practice topic</label>
-  <select id="coach-topic">
-    <option value="comment">写小红书评论 · Write a comment</option>
-    <option value="recap">复述挑战视频 · Recap a challenge video</option>
-    <option value="roleplay">和创作者聊天 · Chat with a creator</option>
-  </select>
-  <label for="coach-code">班级访问码 · Class access code</label>
-  <input type="password" id="coach-code" autocomplete="off">
-  <p>开始后，麦克风音频会发送给 Google Gemini。<br>Starting sends microphone audio to Google Gemini.</p>
-  <p id="coach-status" role="status"></p>
-  <button type="button" id="coach-start">开始对话 · Start</button>
-  <button type="button" id="coach-close">结束并关闭 · Close</button>
+  <div class="oc-head">
+    <img id="oc-face" src="./dog-variants/dog-01.png" alt="">
+    <div><b id="coach-title">奥莉 Ollie</b><small id="oc-sub">你的 AI 小狗陪练 · Your AI pet coach</small></div>
+    <button type="button" class="oc-x" id="coach-close" aria-label="关闭 Close">×</button>
+  </div>
+  <details class="oc-set" id="oc-set">
+    <summary>聊什么 · Topic &amp; settings</summary>
+    <label for="coach-topic">练习主题 · Practice topic</label>
+    <select id="coach-topic">
+      <option value="comment">写小红书评论 · Write a comment</option>
+      <option value="recap">复述挑战视频 · Recap a challenge video</option>
+      <option value="roleplay">和创作者聊天 · Chat with a creator</option>
+    </select>
+    <label for="coach-code">班级访问码 · Class access code</label>
+    <input type="password" id="coach-code" autocomplete="off">
+    <p>开始语音后，你的声音会发送给 Google Gemini。· Voice chat sends your microphone audio to Google Gemini.</p>
+  </details>
+  <div class="oc-log" id="oc-log" aria-live="polite">
+    <div class="oc-tip">点 🎤 开始，和奥莉用中文聊天。说的话会显示在气泡里。<br>Tap 🎤 to start talking with Ollie in Chinese. Everything you both say appears as bubbles.</div>
+  </div>
+  <p class="oc-status" id="coach-status" role="status"></p>
+  <form class="oc-foot" id="oc-form">
+    <button type="button" class="oc-mic" id="coach-start" aria-label="开始语音 Start voice chat">🎤</button>
+    <input class="oc-in" id="oc-text" autocomplete="off" placeholder="也可以打字… Or type here">
+    <button type="submit" class="oc-send">发送</button>
+  </form>
 </dialog>
 <script>
 (() => {
@@ -6110,7 +6151,33 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
   const dialog = get('coach');
   const start = get('coach-start');
   const status = get('coach-status');
-  let active;
+  const log = get('oc-log');
+  const face = get('oc-face');
+  const FACE = {idle:'./dog-variants/dog-01.png', talk:'./dog-variants/dog-03.png', listen:'./dog-variants/dog-04.png'};
+  let active, curMe = null, curOllie = null;
+  try { get('coach-code').value = localStorage.getItem('navcsm-coach-code') || ''; } catch {}
+  if (!get('coach-code').value) get('oc-set').open = true;
+
+  function setFace(kind) { face.src = FACE[kind] || FACE.idle; }
+  function bubble(who, text, live) {
+    const row = document.createElement('div');
+    row.className = 'oc-row ' + who;
+    if (who === 'ollie') {
+      const img = document.createElement('img');
+      img.src = FACE.idle; img.alt = '';
+      row.appendChild(img);
+    }
+    const b = document.createElement('div');
+    b.className = 'oc-b' + (live ? ' live' : '');
+    b.textContent = text;
+    row.appendChild(b);
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    return b;
+  }
+  function addTo(b, text) { b.textContent += text; log.scrollTop = log.scrollHeight; }
+  function closeMe() { if (curMe) { curMe.classList.remove('live'); if (!curMe.textContent.trim()) curMe.parentNode.remove(); curMe = null; } }
+  function closeOllie() { if (curOllie) { curOllie.classList.remove('live'); if (!curOllie.textContent.trim()) curOllie.parentNode.remove(); curOllie = null; } setFace('listen'); }
 
   // Buffer about 100 ms per message. Gemini accepts PCM at the device's sample rate.
   const microphoneProcessor = `
@@ -6156,8 +6223,12 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
       call.processor?.disconnect();
       call.context.close().catch(() => {});
     }
+    closeMe(); closeOllie(); setFace('idle');
     status.textContent = message;
     start.disabled = false;
+    start.classList.remove('on');
+    start.textContent = '🎤';
+    start.setAttribute('aria-label', '开始语音 Start voice chat');
   }
 
   function playChunk(call, encoded) {
@@ -6228,15 +6299,30 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
           clearTimeout(call.timer);
           call.timer = setTimeout(() => end('练习时间到。 · Practice time is up.'), 300000);
           socket.send(JSON.stringify({realtimeInput:{text:'请用普通话问好，并提出这个主题的第一个问题。'}}));
-          status.textContent = '可以说话了 · Ready';
+          status.textContent = '可以说话了 · Ready — just talk';
+          start.disabled = false;
         }
         const content = message.serverContent;
-        if (content?.interrupted) clearPlayback(call);
-        for (const part of content?.modelTurn?.parts || []) {
+        if (!content) return;
+        if (content.interrupted) { clearPlayback(call); closeOllie(); }
+        const heard = content.inputTranscription?.text;
+        if (heard) {
+          if (curOllie) closeOllie();
+          if (!curMe) curMe = bubble('me', '', true);
+          addTo(curMe, heard);
+        }
+        const said = content.outputTranscription?.text;
+        if (said) {
+          closeMe();
+          if (!curOllie) { curOllie = bubble('ollie', '', true); setFace('talk'); }
+          addTo(curOllie, said);
+        }
+        for (const part of content.modelTurn?.parts || []) {
           if (part.inlineData?.mimeType?.startsWith('audio/pcm') && part.inlineData.data) {
             playChunk(call, part.inlineData.data);
           }
         }
+        if (content.turnComplete) closeOllie();
       } catch {
         end('Gemini 回复出错，请重试。 · Gemini response failed. Please try again.');
       }
@@ -6245,26 +6331,46 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
       if (active === call) end('连接 Gemini 失败。 · Could not connect to Gemini.');
     };
     socket.onclose = ({code}) => {
-      if (active === call) end('Gemini 连接已结束。 · Gemini connection ended (' + code + ').');
+      if (active === call) end('对话已结束。 · Chat ended (' + code + ').');
     };
   }
 
-  get('coach-launch').onclick = () => dialog.showModal();
+  get('coach-launch').onclick = () => { dialog.showModal(); log.scrollTop = log.scrollHeight; };
   get('coach-close').onclick = () => { end(); dialog.close(); };
   dialog.addEventListener('cancel', () => end());
   window.addEventListener('pagehide', () => end());
 
+  get('oc-form').onsubmit = (event) => {
+    event.preventDefault();
+    const input = get('oc-text');
+    const text = input.value.trim();
+    if (!text) return;
+    if (!active?.ready || active.socket?.readyState !== WebSocket.OPEN) {
+      status.textContent = '先点 🎤 连上奥莉，再打字。 · Tap 🎤 to connect first.';
+      return;
+    }
+    closeMe(); closeOllie();
+    bubble('me', text);
+    active.socket.send(JSON.stringify({realtimeInput:{text}}));
+    input.value = '';
+  };
+
   start.onclick = async () => {
-    if (active) return;
+    if (active) { end('对话已结束。 · Chat ended.'); return; }
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.AudioWorkletNode) {
       status.textContent = '请用支持麦克风的浏览器，通过 HTTPS 打开网站。 · Open via HTTPS in a browser with microphone support.';
       return;
     }
+    try { localStorage.setItem('navcsm-coach-code', get('coach-code').value); } catch {}
+    get('oc-set').open = false;
     let call;
     try {
       const context = new AudioContext();
       call = active = {context, abort:new AbortController(), playing:new Set(), playAt:0};
       start.disabled = true;
+      start.classList.add('on');
+      start.textContent = '■';
+      start.setAttribute('aria-label', '结束语音 End voice chat');
       const resumed = context.resume();
       // Handle the audio promise immediately, even if the permissions prompt stays open.
       resumed.catch(() => {});
@@ -6275,7 +6381,7 @@ setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var
         return;
       }
       call.stream = stream;
-      status.textContent = '正在连接 Gemini… · Connecting to Gemini…';
+      status.textContent = '奥莉马上来… · Connecting to Ollie…';
       call.timer = setTimeout(() => end('连接超时。 · Connection timed out.'), 60000);
       await resumed;
       await prepareMicrophone(call);
