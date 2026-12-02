@@ -3396,16 +3396,24 @@ var PATH=[
     {k:'stage',n:'视频结构',en:'Video structure',ic:'steps',needVideo:1,done:function(){return stagingDone();},go:function(){tJump('staging');}},
   {k:'modes',n:'它是怎么出现的',en:'How does it appear?',ic:'film',needVideo:1,done:function(){return modesDone();},go:function(){tJump('modes');}},
     {k:'choices',n:'看博主的选择',en:'The creator’s choices',ic:'search',needVideo:1,done:function(){return ccDone();},go:function(){tJump('choices');}}]},
-  {lv:3,t:'Lesson 3 · 看评论',en:'Read comments',tasks:[
+  {lv:3,t:'Lesson 3 · 看评论',en:'Read comments',desc:['看三组真实评论，再猜哪条最火','Read real comment threads, then guess which one got the most likes'],tasks:[
     {k:'read',n:'看评论',en:'Read comments',ic:'bubbles',done:function(){return !!(S.dmDone&&S.dmDone[0]&&S.dmDone[1]&&S.dmDone[2]&&S.likeGuess);},go:function(){var d=S.dmDone||[];for(var i=0;i<3;i++){if(!d[i]){tJump('dm'+i);return;}}tJump('likes');}}]},
-  {lv:2,unit:1,t:'单元任务 · 发帖和评论',en:'Unit project: post & comment',tasks:[
+];
+var UNIT_LV={lv:2,unit:1,t:'单元任务 · 发帖和评论',en:'Unit project: post & comment',tasks:[
     {k:'cmp',n:'比较三个视频',en:'Compare the three videos',ic:'search',done:function(){return cmpDone();},go:function(){tJump('cmp');}},
     {k:'anat',n:'认识视频笔记',en:'Anatomy of a note',ic:'search',done:function(){return !!S.postIntroSeen;},go:function(){tJump('postintro');}},
     {k:'plan',n:'规划我的挑战',en:'Plan my challenge',ic:'steps',done:function(){return planDone();},go:function(){tJump('plan');}},
     {k:'post',n:'发一条笔记',en:'Write & share',ic:'pen',done:function(){return !!S.postDone;},go:function(){tJump('post');}},
     {k:'write',n:'写评论、回复',en:'Comment & reply',ic:'reply',done:function(){return !!(S.formDone||(S.commentChecked&&S.reply));},go:function(){tJump('write');if(false)tJump('reply');}},
     {k:'peer',n:'给同学评论',en:'Classmates',ic:'people',done:function(){return !!S.peerDone;},go:function(){tJump('peer');}},
-    {k:'aud',n:'对照观众',en:'Audience check',ic:'bubbles',done:function(){return audDone();},go:function(){tJump('aud');}}]}];
+    {k:'aud',n:'对照观众',en:'Audience check',ic:'bubbles',done:function(){return audDone();},go:function(){tJump('aud');}}]};
+var UNIT_MODE=false,SOON_L3={lv:3,soon:1,t:'Lesson 3 · 看评论',en:'Read comments',desc:['这条视频的评论练习即将推出','Comment practice for this video is coming soon'],tasks:[]};
+function coursePath(n){return n===1?PATH_FULL.slice():PATH_FULL.slice(0,2).concat([SOON_L3]);}
+function enterUnit(){if(UNIT_MODE)return;if(COURSE!==1)switchCourse(1);UNIT_MODE=true;PATH=[UNIT_LV];pathDoneSnapshot=null;}
+function exitUnit(){if(!UNIT_MODE)return;UNIT_MODE=false;PATH=coursePath(COURSE);pathDoneSnapshot=null;}
+var UNIT_SCR={'s-cmp':1,'s-postintro':1,'s-plan':1,'s-post':1,'s-write':1,'s-reply':1,'s-peer':1,'s-write-summary':1,'s-aud':1};
+function openUnitProject(){enterUnit();renderHub();show('s-hub');}
+function unitProgress(){var d=0;UNIT_LV.tasks.forEach(function(t){if(t.done())d++;});return [d,UNIT_LV.tasks.length];}
 var pathDoneSnapshot=null,pathCuePending=null,pathCueTimer=null;
 function pathRewardDog(level){return ['dog-20.png','dog-14.png','dog-18.png','dog-16.png'][level]||'dog-16.png';}
 function pathCueData(level,task){
@@ -3461,14 +3469,18 @@ try{setTimeout(function(){loadContent();appBadge();},300);}catch(e){}
 function setLvBadge(n){var l=['语言基础 Basics','理解 Understand','发帖 Post','评论 Comment'];var b=document.getElementById('lvbadge');if(b)b.textContent=l[n]||'';}
 var HUB_OPEN={};
 function hubToggle(a){HUB_OPEN[a]=!hubIsOpen(a);renderHub();}
-function hubIsOpen(a){if(HUB_OPEN[a]!=null)return HUB_OPEN[a];if(window.matchMedia&&window.matchMedia('(min-width:800px)').matches)return true;var c=pathCurrent();return c?c[0]===a:a===0;}
+function hubIsOpen(a){if(UNIT_MODE)return true;if(HUB_OPEN[a]!=null)return HUB_OPEN[a];if(window.matchMedia&&window.matchMedia('(min-width:800px)').matches)return true;var c=pathCurrent();return c?c[0]===a:a===0;}
 function renderHub(){
   var cur=pathCurrent(),h='<div class="lv-list">',done=0,total=0,newlyDone=null;
   var doneNow=PATH.map(function(lv){return lv.tasks.map(function(t){return !!t.done();});});
   if(pathDoneSnapshot){for(var pa=0;pa<doneNow.length;pa++)for(var pb=0;pb<doneNow[pa].length;pb++)if(doneNow[pa][pb]&&!(pathDoneSnapshot[pa]&&pathDoneSnapshot[pa][pb]))newlyDone=[pa,pb];}
   pathDoneSnapshot=doneNow;
   PATH.forEach(function(lv,a){
-    var st=LV_STY[a]||LV_STY[0],ld=0,th='';
+    var st=UNIT_MODE?LV_STY[3]:(LV_STY[a]||LV_STY[0]),ld=0,th='';
+    if(lv.tasks.length<=1&&!lv.unit){var t1=lv.tasks[0],d1=t1&&t1.done(),o1=t1&&pathTaskOpen(lv,t1),c1=cur&&cur[0]===a;if(t1){total++;if(d1)done++;}
+      h+='<div class="lv-card lv-one'+(c1?' cur':'')+(d1?' all':'')+(lv.soon?' soon':'')+'" style="--c:'+st.c+';--bg:'+st.bg+'">'
+        +'<button type="button" class="lv-hd" data-path="'+a+'-0" '+(t1?'onclick="pathGo('+a+',0)"':'onclick="toast(\'即将推出，敬请期待。\',\'Coming soon.\')"')+'><span class="lv-emo">'+ico(st.e,24,1.7)+'</span><span class="lv-tt"><small>LESSON '+(a+1)+'</small><b>'+lv.t.split(' · ')[1]+'<i class="dim-en"> '+lv.en+'</i></b>'+(lv.desc?'<span class="lv-desc">'+esc(lv.desc[0])+'<span class="en-x"> · '+esc(lv.desc[1])+'</span></span>':'')+'</span>'
+        +'<span class="lv-pill">'+(lv.soon?'即将推出':d1?'✓ 完成':!o1?ico('lock',14,2):c1?'开始 ▶':'进入 ›')+'</span></button></div>';return;}
     lv.tasks.forEach(function(t,b){
       total++;var d=t.done();if(d){done++;ld++;}
       var open=pathTaskOpen(lv,t),isCur=cur&&cur[0]===a&&cur[1]===b;
@@ -3477,19 +3489,19 @@ function renderHub(){
     });
     var all=ld===lv.tasks.length,openLv=hubIsOpen(a),nm=lv.t.split(' · ')[1];
     h+='<div class="lv-card'+(openLv?' open':'')+(cur&&cur[0]===a?' cur':'')+(all?' all':'')+'" style="--c:'+st.c+';--bg:'+st.bg+'">'
-      +'<button type="button" class="lv-hd" onclick="hubToggle('+a+')" aria-expanded="'+openLv+'"><span class="lv-emo">'+ico(st.e,24,1.7)+'</span><span class="lv-tt"><small>'+(lv.unit?'UNIT PROJECT · 三个视频学完后':'LESSON '+(a+1))+'</small><b>'+nm+'<i class="dim-en"> '+lv.en+'</i></b></span>'
+      +'<button type="button" class="lv-hd" onclick="hubToggle('+a+')" aria-expanded="'+openLv+'"><span class="lv-emo">'+ico(st.e,24,1.7)+'</span><span class="lv-tt"><small>'+(lv.unit?'UNIT PROJECT':'LESSON '+(a+1))+'</small><b>'+nm+'<i class="dim-en"> '+lv.en+'</i></b></span>'
       +'<span class="lv-cnt">'+(all?'✓ ':'')+ld+'/'+lv.tasks.length+'</span><span class="lv-chev">'+(openLv?'⌃':'⌄')+'</span></button>'
       +(openLv?(lv.unit&&!TEACHER&&!unitReady()?'<div class="lv-soon" style="margin:0 12px 12px">学完三个精讲视频的 Lesson 1–2 以后解锁。已完成 '+unitCount()+' / 3<span class="en-x"> · Unlocks after Lessons 1–2 of all three videos ('+unitCount()+' / 3 done)</span></div>':'')+'<div class="lv-tasks">'+th+'</div>':'')+'</div>';
   });
-  if(COURSE!==1)h+='<div class="lv-soon">这条视频的「看评论」练习即将推出<span class="en-x"> · Comment reading for this video is coming soon</span></div>';
   document.getElementById('hub-cards').innerHTML=h+'</div>';
-  var hcEl=document.getElementById('hb-course');if(hcEl)hcEl.innerHTML='<b>精讲视频'+VD_CN[COURSE]+'</b>'+esc(COURSE_T[0]);
+  var hcEl=document.getElementById('hb-course');if(hcEl)hcEl.innerHTML=UNIT_MODE?'<b>单元任务</b>发帖和评论 <span class="en-x">Unit project: post &amp; comment</span>':'<b>精讲视频'+VD_CN[COURSE]+'</b>'+esc(COURSE_T[0]);
   var f=document.getElementById('unit-bar-fill');if(f)f.style.width=Math.round(done/total*100)+'%';
   var pn=document.getElementById('unit-prog-n');if(pn)pn.textContent=done+'/'+total;
   var hc=document.getElementById('hb-cont');
-  if(hc){if(cur){var t=PATH[cur[0]].tasks[cur[1]],lv=PATH[cur[0]];
-      hc.innerHTML='<div class="hb-cont-wrap"><button type="button" class="hb-cont" onclick="hubContinue()"><small>'+(done?'继续学习 · CONTINUE':'开始学习 · START')+'</small><span class="hb-row"><span class="hb-ic">'+ico(t.ic,28,1.8)+'</span><span class="hb-tx"><b>'+t.n+'</b><em><span class="en-x">'+t.en+' · </span>Lesson '+(cur[0]+1)+' · '+lv.t.split(' · ')[1].replace(/\s+[A-Za-z].*$/,'')+'</em></span></span><span class="hb-go">'+(done?'继续 Continue':'开始 Start')+' →</span><span class="hb-mini-dog" aria-hidden="true"><img src="./dog-variants/dog-02.png" alt=""></span></button></div>';}
-    else hc.innerHTML='<button type="button" class="hb-cont" onclick="showReport()"><small>全部完成 · ALL DONE</small><span class="hb-row"><span class="hb-ic">'+ico('check',28,2.4)+'</span><span class="hb-tx"><b>这个单元学完了！</b><em>You finished this unit!</em></span></span><span class="hb-go">看我的进度 See my progress →</span></button>';}
+  if(hc&&UNIT_MODE&&!TEACHER&&!unitReady()){hc.innerHTML='<button type="button" class="hb-cont" onclick="goChallengeVideos()"><small>还没开放 · LOCKED</small><span class="hb-row"><span class="hb-ic">'+ico('lock',28,2)+'</span><span class="hb-tx"><b>先学完三个精讲视频</b><em>已完成 '+unitCount()+' / 3 · Finish Lessons 1–2 of all three videos</em></span></span><span class="hb-go">去学精讲视频 Go to the videos →</span></button>';}
+  else if(hc){if(cur){var t=PATH[cur[0]].tasks[cur[1]],lv=PATH[cur[0]];
+      hc.innerHTML='<div class="hb-cont-wrap"><button type="button" class="hb-cont" onclick="hubContinue()"><small>'+(done?'继续学习 · CONTINUE':'开始学习 · START')+'</small><span class="hb-row"><span class="hb-ic">'+ico(t.ic,28,1.8)+'</span><span class="hb-tx"><b>'+t.n+'</b><em><span class="en-x">'+t.en+' · </span>'+(UNIT_MODE?'单元任务':'Lesson '+(cur[0]+1))+' · '+lv.t.split(' · ')[1].replace(/\s+[A-Za-z].*$/,'')+'</em></span></span><span class="hb-go">'+(done?'继续 Continue':'开始 Start')+' →</span><span class="hb-mini-dog" aria-hidden="true"><img src="./dog-variants/dog-02.png" alt=""></span></button></div>';}
+    else hc.innerHTML='<button type="button" class="hb-cont" onclick="showReport()"><small>全部完成 · ALL DONE</small><span class="hb-row"><span class="hb-ic">'+ico('check',28,2.4)+'</span><span class="hb-tx"><b>'+(UNIT_MODE?'单元任务完成了！':'这条视频学完了！')+'</b><em>'+(UNIT_MODE?'You finished the unit project!':'You finished this video!')+'</em></span></span><span class="hb-go">看我的进度 See my progress →</span></button>';}
   var twb=document.getElementById('tw-box');if(twb){var keepPeek=twb.querySelector('.ol-peek');twb.innerHTML=twHtml();var freshPeek=twb.querySelector('.ol-peek');if(keepPeek&&freshPeek)freshPeek.replaceWith(keepPeek);}checkBadges();tabDot();
   if(typeof goalTile==='function')goalTile();if(typeof recapCheck==='function')recapCheck();
   if(newlyDone){
@@ -3539,8 +3551,8 @@ function markVideo(){if(!S.videoSeen){S.videoSeen=true;save();}}
 var watchStep=1;
 function playHubDog(btn){if(btn)ollieAct(btn,'happy',850);}
 function goChallengeVideos(){renderChallengeVideoHub();show('s-video-hub');}
-function openGuidedVideo(){try{openCourse(1);}catch(e){showErr(e);try{if(COURSE!==1){applyCourseData(1);COURSE=1;S.course=1;save();}}catch(e2){showErr(e2);}try{renderHub();}catch(e3){showErr(e3);}show('s-hub');}}
-function openCourse(n){switchCourse(n);renderHub();show('s-hub');}
+function openGuidedVideo(){try{openCourse(1);exitUnit();}catch(e){showErr(e);try{if(COURSE!==1){applyCourseData(1);COURSE=1;S.course=1;save();}}catch(e2){showErr(e2);}try{renderHub();}catch(e3){showErr(e3);}show('s-hub');}}
+function openCourse(n){switchCourse(n);exitUnit();renderHub();show('s-hub');}
 function showErr(e){try{var m=(e&&(e.message||e.reason&&e.reason.message))||String(e);var b=document.getElementById('err-bar');if(!b){b=document.createElement('div');b.id='err-bar';b.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#7A1F1F;color:#fff;font:12px/1.4 sans-serif;padding:10px 12px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)';b.onclick=function(){b.remove();};document.body.appendChild(b);}
   b.textContent='出错了，请截图发给老师（点这里关闭）：'+m+(e&&e.stack?' | '+String(e.stack).split('\n').slice(0,2).join(' '):'');}catch(x){}}
 window.addEventListener('error',function(ev){showErr(ev.error||ev.message);});
@@ -3581,6 +3593,7 @@ function navUp(){var cur=(document.querySelector('.screen.on')||{}).id,p=navPare
 function navArm(id){try{if(!NAV_ROOTS[id]&&id!=='s-home'&&!(history.state&&history.state.sub))history.pushState({sub:1},'');}catch(e){}}
 function navSave(){try{var v=curView();if(v)sessionStorage.setItem('navcsm-view',JSON.stringify(v));sessionStorage.setItem('navcsm-root',NAV_ROOT);}catch(e){}}
 function show(id){
+  if(UNIT_SCR[id])enterUnit();else if(UNIT_MODE&&(SCR_KEY[id]||id==='s-video'))exitUnit();
   var prevScr=(document.querySelector('.screen.on')||{}).id;
   if(prevScr==='s-home'&&id!=='s-home')introMark();
   if(id!=='s-games'&&typeof gmStop==='function')gmStop();
@@ -6081,7 +6094,7 @@ function vidMk(zh,id){var v=VIDEOS.filter(function(x){return x.id===id;})[0],mar
   var h='',cur=null,buf='';for(var i=0;i<zh.length;i++){if(marks[i]!==cur){if(buf)h+=cur?'<span class="'+cur+'">'+esc(buf)+'</span>':esc(buf);buf='';cur=marks[i];}buf+=zh[i];}
   if(buf)h+=cur?'<span class="'+cur+'">'+esc(buf)+'</span>':esc(buf);return h;}
 function syncVideos(){VWORDS={};vidList().forEach(function(v){(v.words||[]).forEach(function(w){VWORDS[w[0]]=[w[1],w[2]];});});
-  PATH[1].tasks=PATH[1].tasks.filter(function(t){return t.k.indexOf('vid-')!==0;});}
+  var P1=(PATH_FULL||PATH)[1];P1.tasks=P1.tasks.filter(function(t){return t.k.indexOf('vid-')!==0;});}
 function vtOpen(t){try{return (JSON.parse(sessionStorage.getItem('navcsm-vt')||'{}'))[t];}catch(e){return false;}}
 function vtSave(el){try{var o=JSON.parse(sessionStorage.getItem('navcsm-vt')||'{}');o[el.getAttribute('data-t')]=el.open;sessionStorage.setItem('navcsm-vt',JSON.stringify(o));}catch(e){}}
 var VD_CN=['','一','二','三','四'];
@@ -6089,12 +6102,18 @@ function coreVid(n){return vidList().filter(function(v){return v.core===n;})[0];
 function coreCard(n,t,ten){var v=COURSES[n];
   return '<article class="core-video-card'+(v?' active':'')+'"><div class="core-video-top"><span class="core-video-num">0'+n+'</span><div><h3>精讲视频'+VD_CN[n]+'<span class="en-x uv-en">In-depth video '+n+'</span></h3><p>'+(v?esc(v.title)+' · '+esc(v.creator):t+' · 内容制作中<span class="en-x uv-en">'+ten+' · In production</span>')+'</p></div></div>'
     +(v?'<button type="button" onclick="openCourse('+n+')">进入课程 →</button>':'<button type="button" disabled>即将开放</button>')+'</article>';}
+function unitCardHtml(){var r=unitReady()||TEACHER,n=unitCount(),pg=unitProgress();
+  return '<article class="unit-proj-card'+(r?' ready':'')+'"><div class="core-video-top"><span class="core-video-num">'+ico(r?'cloud':'lock',20,1.9)+'</span><div><h3>单元任务 · 发帖和评论<span class="en-x uv-en">Unit project: post &amp; comment</span></h3><p>'
+    +(r?'比较三个视频，规划并发你自己的挑战视频，再写评论。已完成 '+pg[0]+' / '+pg[1]+'<span class="en-x uv-en">Compare the three videos, plan and post your own challenge video, then comment. '+pg[0]+' / '+pg[1]+' done</span>'
+       :'学完三个精讲视频的 Lesson 1–2 以后开放。已完成 '+n+' / 3<span class="en-x uv-en">Opens after Lessons 1–2 of all three videos. '+n+' / 3 done</span>')
+    +'</p><div class="up-dots">'+[1,2,3].map(function(k){return '<i class="'+(vidFin(k)?'on':'')+'">'+VD_CN[k]+'</i>';}).join('')+'</div></div></div>'
+    +'<button type="button" onclick="openUnitProject()">'+(r?(pg[0]?'继续 →':'开始 →'):'看看任务 →')+'</button></article>';}
 function renderChallengeVideoHub(){var box=document.getElementById('challenge-video-content');if(!box)return;var list=vidList().filter(function(v){return !v.core;});
   var vCard=function(v,i){var done=vidDone(v.id);return '<article class="textbook-video-card"><span class="tv-icon">▶</span><div class="tv-info"><b>'+esc(v.title||('更多视频 '+(i+1)))+'</b><small>'+esc(v.creator||'更多视频 · 自主学习和练习')+(done?' · 已完成 ✓':'')+'</small></div><button type="button" onclick="goVideo(\''+escAttr(v.id)+'\')">'+(done?'复习':'开始')+' →</button></article>';};var TOPICS=[['food','中国美食','Chinese food'],['life','生活体验','Life experiences'],['custom','中国民俗','Chinese folk customs']];var extra=list.length?(function(){var h='',used={};TOPICS.forEach(function(T){var g=list.filter(function(v){return v.topic===T[0];});if(!g.length)return;g.forEach(function(v){used[v.id]=1;});h+='<details class="vt-group" data-t="'+T[0]+'"'+(vtOpen(T[0])?' open':'')+' ontoggle="vtSave(this)"><summary class="vt-head">'+T[1]+'<span class="en-x"> '+T[2]+'</span><small>'+g.length+' 个视频</small><i class="vt-chev" aria-hidden="true"></i></summary><div class="textbook-video-list">'+g.map(vCard).join('')+'</div></details>';});var rest=list.filter(function(v){return !used[v.id];});if(rest.length)h+='<div class="vt-group"><div class="textbook-video-list">'+rest.map(vCard).join('')+'</div></div>';return h;})():'<div class="textbook-empty">📚<br><b>更多视频会收录在这里</b><br>可以自己学习和练习，不影响主课进度。<span class="en-x uv-en">More videos will be collected here. Study and practice them on your own; they do not affect main-lesson progress.</span></div>';
   box.innerHTML='<section class="unit-video-section"><div class="unit-video-head"><div><p>Unit 1 的主课视频。选择一条精讲视频，进入语言基础课程页面。<span class="en-x uv-en">Unit 1 main-lesson videos. Choose an in-depth video to enter the language basics lesson page.</span></p></div>'+olPeekButtonHtml()+'</div><div class="core-video-grid">'
     +'<article class="core-video-card active"><div class="core-video-top"><span class="core-video-num">01</span><div><h3>精讲视频一<span class="en-x uv-en">In-depth video 1</span></h3><p>已开放 · 点击进入语言基础课程。<span class="en-x uv-en">Open · Tap to enter the language basics lesson.</span></p></div></div><button type="button" onclick="openGuidedVideo()">进入课程 →</button></article>'
     +coreCard(2,'一周只嗦粉，外国人受得了吗？','Only rice noodles for a week: can a foreigner take it?')
-    +coreCard(3,'用 100 块逛德国超市','A German supermarket on 100 yuan')+'</div>'
+    +coreCard(3,'用 100 块逛德国超市','A German supermarket on 100 yuan')+'</div>'+unitCardHtml()
     +'<section class="textbook-section"><div class="video-shelf-title">更多视频<span>自主学习和练习</span><span class="en-x"> More videos</span></div><p class="textbook-note">其他视频可以自己学习和练习，不影响主课进度。<span class="en-x uv-en">Other videos can be studied and practiced on your own; they do not affect main-lesson progress.</span></p><div class="vt-wrap">'+extra+'</div></section></section>';if(typeof enBtnCheck==='function')enBtnCheck();}
 function goVideo(id){var v=vidList().filter(function(x){return x.id===id;})[0];if(!v)return;vdCur=v;var st=vidState(id);vdStep=Math.min(st.step||0,VD_STEPS.length-1);setLvBadge(0);renderVideo();show('s-video');logEv('video',id);}
 function vdGo(n){vdStep=Math.max(0,Math.min(n,VD_STEPS.length-1));var st=vidState(vdCur.id);st.step=vdStep;if(vdStep>0)st.seen=true;save();renderVideo();window.scrollTo(0,0);hbRefresh();}
@@ -6348,13 +6367,13 @@ function courseQs(c){return c.qs.map(function(q){return {tag:q.tag,cn:q.cn,en:q.
 function applyCourseData(n){
   var e=function(x){return document.getElementById(x);};
   if(n===1){var o=C1;SCRIPT=o.SCRIPT;L1_WORDS=o.L1_WORDS;L1_PATS=o.L1_PATS;RD_PAGES=o.RD_PAGES;RD_AV=o.RD_AV;RD_SPE=o.RD_SPE;stageData=o.stageData;stageColors=o.stageColors;Qs=o.Qs;MODEQ=o.MODEQ;VIDEO_URL=o.VIDEO_URL;
-    KP='';MAIN_SP='铁蛋';CUR=null;COURSE_T=['我的新形象有没有很惊艳','铁蛋儿 Tyler'];PATH=PATH_FULL.slice();
+    KP='';MAIN_SP='铁蛋';CUR=null;COURSE_T=['我的新形象有没有很惊艳','铁蛋儿 Tyler'];PATH=coursePath(1);UNIT_MODE=false;
     e('xhs-q').textContent=o.html.xhs;e('watch-q').innerHTML=o.html.wq;e('watch-card3').innerHTML=o.html.card;e('stage-intro').innerHTML=o.html.intro;
     e('ss-title').innerHTML=o.html.sst;e('ss-list').innerHTML=o.html.ssl;e('ss-whole').innerHTML=o.html.ssw;e('ss-core').innerHTML=o.html.ssc;e('ss-core').setAttribute('data-en',o.html.ssce);e('ss-spoken').hidden=false;}
   else{var c=COURSES[n];CUR=c;SCRIPT=c.script;L1_WORDS=c.words;L1_PATS=c.pats;RD_PAGES=c.pages;RD_AV=c.av;RD_SPE=c.spe;MAIN_SP=c.mainSp;VIDEO_URL=c.url;KP='c'+n;COURSE_T=[c.title,c.creator];
     stageData=c.stages.map(function(x){var y=Object.assign({},x);if(x.rep)y.tag='可重复<span class="en-x"> can repeat</span>';return y;});
     stageColors=c.stages.map(function(x,i){var k=STG_COL[x.label]||STG_COL['动机'];return {bg:k[0],border:k[1],text:k[2],stroke:k[1],num:NUMS.charAt(i)};});
-    Qs=courseQs(c);MODEQ=c.modeq;PATH=PATH_FULL.slice(0,2).concat(PATH_FULL.filter(function(l){return l.unit;}));
+    Qs=courseQs(c);MODEQ=c.modeq;PATH=coursePath(n);UNIT_MODE=false;
     e('xhs-q').textContent=c.xhsq;
     e('watch-q').innerHTML=c.watchQ.map(function(q){return '<li data-en="'+escAttr(q[1])+'">'+esc(q[0])+'</li>';}).join('');
     var cols=['#436139','#8B5221','#B0512C','#395C61','#81535E'];
@@ -6392,6 +6411,16 @@ setTimeout(function(){var active=document.querySelector('.screen.on');if(active&
 setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var c=document.querySelector('.screen.on .hb-dog');if(c&&r<.5)ollieAct(c,r<.2?'nod':r<.35?'look':'tilt',1800);else if(r>.75)ollie(r>.9?'tilt':'nod');},7000);
 </script>
 <style>
+.lv-one .lv-hd{padding:14px}.lv-one .lv-tt b{font-size:16px}.lv-desc{display:block;font-size:12px;font-weight:500;color:var(--ink3);margin-top:3px;line-height:1.45}
+.lv-pill{margin-left:auto;flex:none;font-size:12px;font-weight:800;color:var(--c);background:var(--bg);padding:6px 12px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center}
+.lv-one.cur .lv-pill{background:var(--c);color:#fff}.lv-one.all .lv-pill{background:var(--c);color:#fff}
+.lv-one.soon{opacity:.75}.lv-one.soon .lv-pill{background:#F1EAE4;color:#9C8A7A}
+.unit-proj-card{margin-top:12px;padding:16px;border-radius:20px;background:#F3F7F1;border:1.5px dashed #B9CDB1;display:flex;flex-direction:column;gap:12px}
+.unit-proj-card.ready{border-style:solid;border-color:#7FA071;background:linear-gradient(145deg,#FFF,#EEF5EA)}
+.unit-proj-card .core-video-num{background:#E2ECDD;color:#436139}.unit-proj-card h3{font-size:16px;margin:0;color:var(--ink)}.unit-proj-card p{font-size:12px;line-height:1.55;color:var(--ink3);margin:5px 0 8px}
+.unit-proj-card button{border:0;border-radius:13px;background:#436139;color:#fff;padding:10px 12px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.unit-proj-card:not(.ready) button{background:#E2ECDD;color:#436139}
+.up-dots{display:flex;gap:6px}.up-dots i{font-style:normal;font-size:11px;font-weight:800;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#A9B8A3;border:1px solid #D5E1D0}.up-dots i.on{background:#436139;color:#fff;border-color:#436139}
 #coach-launch{position:fixed;z-index:51;right:14px;bottom:calc(16px + 92px);display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border:0;border-radius:999px;background:#395c61;color:#fff;font:600 13px/1.1 inherit;box-shadow:0 4px 14px #0003;cursor:pointer}
 body.tabbar-on #coach-launch{bottom:calc(84px + 92px)}
 body.hub-on #coach-launch{bottom:calc(150px + 92px + env(safe-area-inset-bottom))}
