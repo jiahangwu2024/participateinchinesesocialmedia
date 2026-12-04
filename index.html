@@ -2585,12 +2585,12 @@ function qRender(elId,items,p,notes,pickFn,noteFn,idp,tail){
     var pk=p[i];h+='<div class="cc-opts">'+q.opts.map(function(o,j){var c='';if(pk!=null){if(o[2])c=' ok';else if(j===pk)c=' no';}return '<button type="button" class="cc-opt'+c+'"'+(pk!=null?' disabled':'')+' onclick="'+pickFn+'('+i+','+j+')">'+esc(o[0])+'<span class="en-x">'+esc(o[1])+'</span></button>';}).join('')+'</div>';
     if(pk!=null){var ok=!!q.opts[pk][2];h+='<div class="cc-fb">'+(ok?'':'正确答案已标出。 ')+esc(q.fb[0])+'<span class="en-x">'+(ok?'':'The right answer is marked. ')+esc(q.fb[1])+'</span></div>';}
     return h+'</div>';}).join('')+tail;}
-// unit project unlocks when Lessons 1–2 of all three videos are done
+// Unit project copy refers to Lessons 1–3; unlock tracking remains unchanged.
 function vidFin(n){if(n===COURSE)return !!S.l1Done;var c=S.cv&&S.cv[n];return !!(c&&c.l1Done);}
 function unitCount(){var k=0;[1,2,3].forEach(function(n){if((n===1||COURSES[n])&&vidFin(n))k++;});return k;}
 function unitReady(){return unitCount()>=3;}
 function likesNext(){if(unitReady()){tJump('cmp');return;}backToHub();
-  setTimeout(function(){guideSay('happy','这条视频学完了！学完三个精讲视频的 Lesson 1–2，就能做单元任务：发你自己的挑战视频（已完成 '+unitCount()+' / 3）。','This video is done! Finish Lessons 1–2 of all three videos to open the unit project: post your own challenge video ('+unitCount()+' / 3 done).',9000);},600);}
+  setTimeout(function(){guideSay('happy','这条视频学完了！学完三个精讲视频的 Lesson 1–3，就能做单元任务：发你自己的挑战视频（已完成 '+unitCount()+' / 3）。','This video is done! Finish Lessons 1–3 of all three videos to open the unit project: post your own challenge video ('+unitCount()+' / 3 done).',9000);},600);}
 // ══ CREATOR'S CHOICES (Lesson 2) — based on the pilot analysis of V01–V03 ══
 // Each item: mc (one correct option, feedback) or think (open question, discussed in class).
 var CHOICES={
@@ -3396,8 +3396,9 @@ var PATH=[
     {k:'stage',n:'视频结构',en:'Video structure',ic:'steps',needVideo:1,done:function(){return stagingDone();},go:function(){tJump('staging');}},
   {k:'modes',n:'它是怎么出现的',en:'How does it appear?',ic:'film',needVideo:1,done:function(){return modesDone();},go:function(){tJump('modes');}},
     {k:'choices',n:'看博主的选择',en:'The creator’s choices',ic:'search',needVideo:1,done:function(){return ccDone();},go:function(){tJump('choices');}}]},
-  {lv:3,t:'Lesson 3 · 看评论',en:'Read comments',desc:['看三组真实评论，再猜哪条最火','Read real comment threads, then guess which one got the most likes'],tasks:[
-    {k:'read',n:'看评论',en:'Read comments',ic:'bubbles',done:function(){return !!(S.dmDone&&S.dmDone[0]&&S.dmDone[1]&&S.dmDone[2]&&S.likeGuess);},go:function(){var d=S.dmDone||[];for(var i=0;i<3;i++){if(!d[i]){tJump('dm'+i);return;}}tJump('likes');}}]},
+  {lv:3,t:'Lesson 3 · 看评论',en:'Read comments',desc:['先选择同一主题的评论，再分析哪条评论最火、为什么','First group comments by topic, then identify the most popular comment and explain why'],tasks:[
+    {k:'read',n:'选择同一主题的评论',en:'Select comments on the same topic',ic:'bubbles',done:function(){return !!(S.dmDone&&S.dmDone[0]&&S.dmDone[1]&&S.dmDone[2]);},go:function(){var d=S.dmDone||[];for(var i=0;i<3;i++){if(!d[i]){tJump('dm'+i);return;}}tJump('dm0');}},
+    {k:'likes',n:'看这条评论为什么最火',en:'Why is this comment the most popular?',ic:'search',done:function(){return !!S.likeGuess;},go:function(){tJump('likes');}}]},
 ];
 var UNIT_LV={lv:2,unit:1,t:'单元任务 · 发帖和评论',en:'Unit project: post & comment',tasks:[
     {k:'cmp',n:'比较三个视频',en:'Compare the three videos',ic:'search',done:function(){return cmpDone();},go:function(){tJump('cmp');}},
@@ -3433,8 +3434,8 @@ function showPathCue(){
   el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
   clearTimeout(pathCueTimer);pathCueTimer=setTimeout(function(){el.classList.remove('in');el.hidden=true;},6200);
 }
-// Each level can be started on its own; inside a level, tasks open in order.
-function pathTaskOpen(lv,t){if(TEACHER)return true;if(lv.unit&&!unitReady())return false;var i=lv.tasks.indexOf(t);return i<=0||lv.tasks[i-1].done()||!!(S.visit&&S.visit[t.k]);}
+// All tasks can be opened for preview; completion is tracked independently.
+function pathTaskOpen(lv,t){if(lv.unit&&!unitReady())return false;return true;}
 function pathCurrent(){for(var a=0;a<PATH.length;a++)for(var b=0;b<PATH[a].tasks.length;b++){var t=PATH[a].tasks[b];if(!t.done()&&pathTaskOpen(PATH[a],t))return [a,b];}return null;}
 
 // ── Line icons in the site's own style (Suzhou garden window, seal, brush, cloud) ──
@@ -3491,14 +3492,14 @@ function renderHub(){
     h+='<div class="lv-card'+(openLv?' open':'')+(cur&&cur[0]===a?' cur':'')+(all?' all':'')+'" style="--c:'+st.c+';--bg:'+st.bg+'">'
       +'<button type="button" class="lv-hd" onclick="hubToggle('+a+')" aria-expanded="'+openLv+'"><span class="lv-emo">'+ico(st.e,24,1.7)+'</span><span class="lv-tt"><small>'+(lv.unit?'UNIT PROJECT':'LESSON '+(a+1))+'</small><b>'+nm+'<i class="dim-en"> '+lv.en+'</i></b></span>'
       +'<span class="lv-cnt">'+(all?'✓ ':'')+ld+'/'+lv.tasks.length+'</span><span class="lv-chev">'+(openLv?'⌃':'⌄')+'</span></button>'
-      +(openLv?(lv.unit&&!TEACHER&&!unitReady()?'<div class="lv-soon" style="margin:0 12px 12px">学完三个精讲视频的 Lesson 1–2 以后解锁。已完成 '+unitCount()+' / 3<span class="en-x"> · Unlocks after Lessons 1–2 of all three videos ('+unitCount()+' / 3 done)</span></div>':'')+'<div class="lv-tasks">'+th+'</div>':'')+'</div>';
+      +(openLv?(lv.unit&&!TEACHER&&!unitReady()?'<div class="lv-soon" style="margin:0 12px 12px">学完三个精讲视频的 Lesson 1–3 以后解锁。已完成 '+unitCount()+' / 3<span class="en-x"> · Unlocks after Lessons 1–3 of all three videos ('+unitCount()+' / 3 done)</span></div>':'')+'<div class="lv-tasks">'+th+'</div>':'')+'</div>';
   });
   document.getElementById('hub-cards').innerHTML=h+'</div>';
   var hcEl=document.getElementById('hb-course');if(hcEl)hcEl.innerHTML=UNIT_MODE?'<b>单元任务</b>发帖和评论 <span class="en-x">Unit project: post &amp; comment</span>':'<b>精讲视频'+VD_CN[COURSE]+'</b>'+esc(COURSE_T[0]);
   var f=document.getElementById('unit-bar-fill');if(f)f.style.width=Math.round(done/total*100)+'%';
   var pn=document.getElementById('unit-prog-n');if(pn)pn.textContent=done+'/'+total;
   var hc=document.getElementById('hb-cont');
-  if(hc&&UNIT_MODE&&!TEACHER&&!unitReady()){hc.innerHTML='<button type="button" class="hb-cont" onclick="goChallengeVideos()"><small>还没开放 · LOCKED</small><span class="hb-row"><span class="hb-ic">'+ico('lock',28,2)+'</span><span class="hb-tx"><b>先学完三个精讲视频</b><em>已完成 '+unitCount()+' / 3 · Finish Lessons 1–2 of all three videos</em></span></span><span class="hb-go">去学精讲视频 Go to the videos →</span></button>';}
+  if(hc&&UNIT_MODE&&!TEACHER&&!unitReady()){hc.innerHTML='<button type="button" class="hb-cont" onclick="goChallengeVideos()"><small>还没开放 · LOCKED</small><span class="hb-row"><span class="hb-ic">'+ico('lock',28,2)+'</span><span class="hb-tx"><b>先学完三个精讲视频</b><em>已完成 '+unitCount()+' / 3 · Finish Lessons 1–3 of all three videos</em></span></span><span class="hb-go">去学精讲视频 Go to the videos →</span></button>';}
   else if(hc){if(cur){var t=PATH[cur[0]].tasks[cur[1]],lv=PATH[cur[0]];
       hc.innerHTML='<div class="hb-cont-wrap"><button type="button" class="hb-cont" onclick="hubContinue()"><small>'+(done?'继续学习 · CONTINUE':'开始学习 · START')+'</small><span class="hb-row"><span class="hb-ic">'+ico(t.ic,28,1.8)+'</span><span class="hb-tx"><b>'+t.n+'</b><em><span class="en-x">'+t.en+' · </span>'+(UNIT_MODE?'单元任务':'Lesson '+(cur[0]+1))+' · '+lv.t.split(' · ')[1].replace(/\s+[A-Za-z].*$/,'')+'</em></span></span><span class="hb-go">'+(done?'继续 Continue':'开始 Start')+' →</span><span class="hb-mini-dog" aria-hidden="true"><img src="./dog-variants/dog-02.png" alt=""></span></button></div>';}
     else hc.innerHTML='<button type="button" class="hb-cont" onclick="showReport()"><small>全部完成 · ALL DONE</small><span class="hb-row"><span class="hb-ic">'+ico('check',28,2.4)+'</span><span class="hb-tx"><b>'+(UNIT_MODE?'单元任务完成了！':'这条视频学完了！')+'</b><em>'+(UNIT_MODE?'You finished the unit project!':'You finished this video!')+'</em></span></span><span class="hb-go">看我的进度 See my progress →</span></button>';}
@@ -3516,7 +3517,7 @@ function renderHub(){
   if(pathCuePending&&activeScreen&&activeScreen.id==='s-hub')showPathCue();
 }
 function pathGo(a,b){var lv=PATH[a],t=lv.tasks[b];
-  if(lv.unit&&!TEACHER&&!unitReady()){guideSay('think','先学完三个精讲视频的 Lesson 1 和 2，单元任务就会打开（已完成 '+unitCount()+' / 3）。','Finish Lessons 1 and 2 of all three videos first, then the unit project opens ('+unitCount()+' / 3 done).',6000);return;}
+  if(lv.unit&&!TEACHER&&!unitReady()){guideSay('think','先学完三个精讲视频的 Lesson 1–3，单元任务就会打开（已完成 '+unitCount()+' / 3）。','Finish Lessons 1–3 of all three videos first, then the unit project opens ('+unitCount()+' / 3 done).',6000);return;}
   if(!pathTaskOpen(lv,t)){
     var prev=lv.tasks[lv.tasks.indexOf(t)-1];
     guideSay('think','先完成这一关的「'+prev.n+'」，这里就会打开。','Finish "'+prev.en+'" in this level first, then this one opens.',4500);return;}
@@ -6105,7 +6106,7 @@ function coreCard(n,t,ten){var v=COURSES[n];
 function unitCardHtml(){var r=unitReady()||TEACHER,n=unitCount(),pg=unitProgress();
   return '<article class="unit-proj-card'+(r?' ready':'')+'"><div class="core-video-top"><span class="core-video-num">'+ico(r?'cloud':'lock',20,1.9)+'</span><div><h3>单元任务 · 发帖和评论<span class="en-x uv-en">Unit project: post &amp; comment</span></h3><p>'
     +(r?'比较三个视频，规划并发你自己的挑战视频，再写评论。已完成 '+pg[0]+' / '+pg[1]+'<span class="en-x uv-en">Compare the three videos, plan and post your own challenge video, then comment. '+pg[0]+' / '+pg[1]+' done</span>'
-       :'学完三个精讲视频的 Lesson 1–2 以后开放。已完成 '+n+' / 3<span class="en-x uv-en">Opens after Lessons 1–2 of all three videos. '+n+' / 3 done</span>')
+       :'学完三个精讲视频的 Lesson 1–3 以后开放。已完成 '+n+' / 3<span class="en-x uv-en">Opens after Lessons 1–3 of all three videos. '+n+' / 3 done</span>')
     +'</p><div class="up-dots">'+[1,2,3].map(function(k){return '<i class="'+(vidFin(k)?'on':'')+'">'+VD_CN[k]+'</i>';}).join('')+'</div></div></div>'
     +'<button type="button" onclick="openUnitProject()">'+(r?(pg[0]?'继续 →':'开始 →'):'看看任务 →')+'</button></article>';}
 function renderChallengeVideoHub(){var box=document.getElementById('challenge-video-content');if(!box)return;var list=vidList().filter(function(v){return !v.core;});
