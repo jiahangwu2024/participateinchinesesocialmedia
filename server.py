@@ -6,8 +6,11 @@ from hmac import compare_digest
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+from collections import OrderedDict, defaultdict, deque
 from pathlib import Path
 import re
+import threading
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -16,16 +19,89 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent
 GITHUB_PAGES_ORIGIN = "https://jiahangwu2024.github.io"
 PUBLIC = {
-    "index.html", "sw.js", "manifest.json", "content.json", "covered.json",
+    "index.html", "app.css", "app.js", "data.js", "sw.js", "manifest.json", "content.json",
     "dict-v1.txt", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
     "icon-maskable-512.png",
 }
+# folder → file types that may be served from it
+PUBLIC_DIRS = {"audio": {".mp3"}, "dog-variants": {".webp", ".png"}, "img": {".webp", ".jpg", ".png"}}
 TOPICS = {
     "comment": "Help the student write a natural Xiaohongshu comment.",
     "recap": "Help the student recap a challenge video: challenge, attempt, and outcome.",
     "roleplay": "Play a friendly short-video creator and ask the student about their reaction.",
 }
 VOICES = {"f": "zh-CN-XiaoxiaoNeural", "m": "zh-CN-YunyangNeural"}
+
+# ── Abuse limits ──────────────────────────────────────────────
+# The Origin header is easy to fake outside a browser, so every paid endpoint is also
+# rate-limited per client and capped per day. Override with environment variables.
+LIMITS = {
+    # endpoint: (requests per client per window, window seconds, env var for the daily cap, default daily cap)
+    "/api/pronounce": (40, 60, "PRONOUNCE_DAILY_CAP", 3000),
+    "/api/voice": (6, 3600, "VOICE_DAILY_CAP", 200),
+}
+
+
+class Limiter:
+    """In-memory sliding-window limit per client plus a global daily cap per endpoint."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.hits = defaultdict(deque)
+        self.day = None
+        self.daily = defaultdict(int)
+
+    def allow(self, endpoint, client):
+        per_client, window, cap_env, cap_default = LIMITS[endpoint]
+        try:
+            cap = int(os.environ.get(cap_env, cap_default))
+        except ValueError:
+            cap = cap_default
+        now = time.time()
+        today = time.strftime("%Y-%m-%d", time.gmtime(now))
+        with self.lock:
+            if today != self.day:
+                self.day, self.daily = today, defaultdict(int)
+            if self.daily[endpoint] >= cap:
+                return "daily"
+            queue = self.hits[(endpoint, client)]
+            while queue and queue[0] <= now - window:
+                queue.popleft()
+            if len(queue) >= per_client:
+                return "client"
+            queue.append(now)
+            self.daily[endpoint] += 1
+            if len(self.hits) > 20000:   # forget idle clients so memory stays bounded
+                for key in [k for k, q in self.hits.items() if not q or q[-1] <= now - 3600]:
+                    del self.hits[key]
+            return None
+
+
+LIMITER = Limiter()
+
+
+class AudioCache:
+    """Small LRU cache so the same word is only paid for once per server run."""
+
+    def __init__(self, size=500):
+        self.size, self.lock, self.items = size, threading.Lock(), OrderedDict()
+
+    def get(self, key):
+        with self.lock:
+            if key in self.items:
+                self.items.move_to_end(key)
+                return self.items[key]
+        return None
+
+    def put(self, key, value):
+        with self.lock:
+            self.items[key] = value
+            self.items.move_to_end(key)
+            while len(self.items) > self.size:
+                self.items.popitem(last=False)
+
+
+AUDIO_CACHE = AudioCache()
 
 
 def gemini_session(topic, key):
@@ -90,10 +166,7 @@ class CourseHandler(SimpleHTTPRequestHandler):
             path.name in PUBLIC or re.fullmatch(r"audio-[a-z0-9-]+\.bin", path.name)
         ):
             return path
-        if path.parent.parent == ROOT and (
-            (path.parent.name == "audio" and path.suffix == ".mp3")
-            or (path.parent.name == "dog-variants" and path.suffix == ".png")
-        ):
+        if path.parent.parent == ROOT and path.suffix in PUBLIC_DIRS.get(path.parent.name, ()):
             return path
         return None
 
@@ -110,13 +183,14 @@ class CourseHandler(SimpleHTTPRequestHandler):
         if path is None or path.suffix != ".bin" or not requested or not path.is_file():
             return super().do_GET()
         size = path.stat().st_size
-        match = re.fullmatch(r"bytes=(\d{1,16})-(\d{1,16})", requested)
-        if not match or not (0 <= int(match[1]) <= int(match[2]) < size):
+        match = re.fullmatch(r"bytes=(\d{1,16})-(\d{0,16})", requested)
+        start = int(match[1]) if match else -1
+        end = (min(int(match[2]), size - 1) if match[2] else size - 1) if match else -1
+        if not match or not (0 <= start <= end < size):
             self.send_response(416)
             self.send_header("Content-Range", f"bytes */{size}")
             self.end_headers()
             return
-        start, end = map(int, match.groups())
         with path.open("rb") as media:
             media.seek(start)
             self.send_response(206)
@@ -136,6 +210,27 @@ class CourseHandler(SimpleHTTPRequestHandler):
 
     def problem(self, status, message):
         self.reply(status, json.dumps({"message": message}).encode(), "application/json")
+
+    def client_id(self):
+        # Behind a hosting proxy (Render etc.) set TRUST_PROXY=1: the proxy appends the real
+        # address as the LAST X-Forwarded-For entry; earlier entries can be forged by the client.
+        if os.environ.get("TRUST_PROXY") == "1":
+            forwarded = self.headers.get("X-Forwarded-For", "")
+            if forwarded.strip():
+                return forwarded.split(",")[-1].strip()
+        return self.client_address[0]
+
+    def limited(self, endpoint):
+        """Return True (and send 429) when this request is over a limit."""
+        reason = LIMITER.allow(endpoint, self.client_id())
+        if reason is None:
+            return False
+        if reason == "daily":
+            self.log_error("Daily cap reached for %s", endpoint)
+            self.problem(429, "今天的使用次数已经用完，明天再试。 · Daily limit reached, try again tomorrow.")
+        else:
+            self.problem(429, "请求太频繁，请稍后再试。 · Too many requests, please wait a moment.")
+        return True
 
     def end_headers(self):
         if self.path == "/api/voice":
@@ -199,6 +294,8 @@ class CourseHandler(SimpleHTTPRequestHandler):
         required = os.environ.get("VOICE_ACCESS_CODE", "")
         if required and not compare_digest(required.encode(), code.encode(errors="surrogatepass")):
             return self.problem(401, "访问码不正确。 · Incorrect access code.")
+        if self.limited("/api/voice"):
+            return None
         key = os.environ.get("GEMINI_API_KEY")
         if not key:
             return self.problem(503, "尚未配置 Gemini API 密钥。 · Gemini API key is not configured.")
@@ -227,10 +324,15 @@ class CourseHandler(SimpleHTTPRequestHandler):
         region = os.environ.get("SPEECH_REGION", "")
         if not key or not re.fullmatch(r"[a-z0-9]+", region):
             return self.problem(503, "Online pronunciation is not configured.")
-        audio = azure_audio(text, voice, region, key)
-        if not audio:
-            return self.problem(502, "Online pronunciation returned no audio.")
-        self.reply(200, audio, "audio/mpeg")
+        cached = AUDIO_CACHE.get((voice, text))
+        if cached is None:
+            if self.limited("/api/pronounce"):
+                return None
+            cached = azure_audio(text, voice, region, key)
+            if not cached:
+                return self.problem(502, "Online pronunciation returned no audio.")
+            AUDIO_CACHE.put((voice, text), cached)
+        self.reply(200, cached, "audio/mpeg")
 
 
 def main():
