@@ -5202,11 +5202,12 @@ function wrapVocab(root){
   if(!lookupOn||!root)return;
   var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     if(!n.nodeValue||!HAN.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
-    var p=n.parentElement;if(!p||p.closest(VSKIP))return NodeFilter.FILTER_REJECT;
+    if(VWSEEN.get(n)===n.nodeValue)return NodeFilter.FILTER_REJECT;
+    var p=n.parentElement;if(!p||p.closest(VSKIP)){VWSEEN.set(n,n.nodeValue);return NodeFilter.FILTER_REJECT;}
     return NodeFilter.FILTER_ACCEPT;}});
   var nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
   nodes.forEach(function(n){
-    var parts=segText(n.nodeValue);if(parts.length===1&&typeof parts[0]==='string')return;
+    var parts=segText(n.nodeValue);if(parts.length===1&&typeof parts[0]==='string'){VWSEEN.set(n,n.nodeValue);return;}
     var frag=document.createDocumentFragment();
     parts.forEach(function(x){
       if(typeof x==='string'){frag.appendChild(document.createTextNode(x));return;}
@@ -5594,19 +5595,21 @@ var showEn=false;try{showEn=localStorage.getItem('navcsm-en')==='1';}catch(e){}
 var EN_SPLIT_SEL='button,.chip,.inslbl,.pf-label,.watch-n,.dim-title,.sec-title,.ws,label,.pr-ask,.gm-opt-l,.wb-ph,.wb-cap,.wb-plan-h,.pr-new,.pr-done-t,.pr-next,.sec-sub,.pf-hint,.tc-body,.pg-hd,.hb-unit,.units-sub,.pr-sheet small,.wb-nexthint,.dc-more,.fc-exh,.fc-reveal,.fc-tag,.wb-cnt,p,h1,h2,h3,h4,li,.hint,.note';
 var EN_SPLIT_SKIP='#vpop,.danmu-wrap,.lk-card,.v-row,.sp-card,.en-auto,.en-txt,.en-tog,.tbar-btn,.vw,.sc-zh,.rd-msg,.f-text,.opt,.pr-opt,.mt4-b,.bd-t,.cd-w,.cd-en,.fc-w,.fc-zh,.fc-mean,.wk-text,.mode-q,textarea,input,.ps-a,.pr-line,.pr-ex,.pr-tf-en,.bd-en,.sc-en,.lk-b,.f-body,.rp-opt';
 var EN_TONE=/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/;
+var ENSEEN=new WeakMap(),TXSEEN=new WeakMap(),SPSEEN=new WeakMap(),VWSEEN=new WeakMap();   // perf: remember what has already been scanned, so repeat scans skip it
 function splitAll(root){var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
-  nodes.forEach(function(n){var pe=n.parentNode;if(!pe||!pe.closest||pe.closest(EN_SPLIT_SKIP+',script,style,svg,.en-x,#tour'))return;
+  nodes.forEach(function(n){var pe=n.parentNode;var nv0=n.nodeValue;if(TXSEEN.get(n)===nv0)return;TXSEEN.set(n,nv0);if(!pe||!pe.closest||pe.closest(EN_SPLIT_SKIP+',script,style,svg,.en-x,#tour'))return;
     var t=n.nodeValue;if(!/[A-Za-z]{2}/.test(t)||!/[一-鿿]/.test(t))return;
     var m=t.match(/^([\s\S]*[一-鿿）」』！？。：…])[\s·—\-:：/]*([A-Z][^一-鿿]*?)(\s*[→›▸]?\s*)$/);if(!m||EN_TONE.test(m[2])||!/[A-Za-z]{2}/.test(m[2]))return;
     var sp=document.createElement('span');sp.className='en-x';sp.textContent=' '+m[2];var f=document.createDocumentFragment();f.appendChild(document.createTextNode(m[1]));f.appendChild(sp);if(m[3])f.appendChild(document.createTextNode(m[3]));pe.replaceChild(f,n);});}
 function enMark(root){root=root||document.body;splitEn(root);splitAll(root);
-  root.querySelectorAll('span,i,small,em').forEach(function(el){if(el.classList.contains('en-x')||el.classList.contains('en-auto')||el.closest(EN_SPLIT_SKIP)||el.children.length)return;
+  root.querySelectorAll('span,i,small,em').forEach(function(el){if(el.classList.contains('en-x')||el.classList.contains('en-auto')||el.children.length)return;var sg=el.textContent+'|'+(el.parentElement?el.parentElement.textContent.length:0);if(SPSEEN.get(el)===sg)return;SPSEEN.set(el,sg);if(el.closest(EN_SPLIT_SKIP))return;
     var t=el.textContent.trim();if(!/[A-Za-z]{2,}/.test(t)||/[一-鿿]/.test(t)||EN_TONE.test(t))return;if(!/^[A-Z(“"]/.test(t)&&!/^\d+-day/.test(t)&&!(/^(I|SMALL|EM)$/.test(el.tagName)&&/^[a-z][a-z ·'\-]{2,}$/.test(t)))return;
     var p=el.parentElement;if(!p||!/[一-鿿]/.test(p.textContent))return;el.classList.add('en-x');});}
-var enMarkT=null;function enMarkSoon(){clearTimeout(enMarkT);enMarkT=setTimeout(function(){enMark(document.body);olTipScanSoon();if(typeof enBtnCheck==='function')enBtnCheck();},40);}
+var enMarkT=null;function enMarkSoon(){clearTimeout(enMarkT);enMarkT=setTimeout(function(){enMark(document.body);olTipScanSoon();if(typeof enBtnCheck==='function')enBtnCheck();},90);}
 function splitEn(root){
   (root||document).querySelectorAll(EN_SPLIT_SEL).forEach(function(el){
-    if(el.closest(EN_SPLIT_SKIP))return;
+    var sg=el.textContent;if(ENSEEN.get(el)===sg)return;
+    if(el.closest(EN_SPLIT_SKIP)){ENSEEN.set(el,sg);return;}
     var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
     nodes.forEach(function(n){
       if(!n.parentNode||n.parentNode.closest(EN_SPLIT_SKIP))return;
@@ -5616,6 +5619,7 @@ function splitEn(root){
       var frag=document.createDocumentFragment();frag.appendChild(document.createTextNode(m[1]));frag.appendChild(sp);if(m[3])frag.appendChild(document.createTextNode(m[3]));
       n.parentNode.replaceChild(frag,n);
     });
+    ENSEEN.set(el,el.textContent);
   });
 }
 function setShowEn(on){showEn=on;try{localStorage.setItem('navcsm-en',on?'1':'0');}catch(e){}
@@ -6406,7 +6410,10 @@ window.addEventListener('resize',function(){if(document.getElementById('s-stagin
 applyGloss();setDmSpeed(dmSpeed);setSoundBtn();
 renderHub();renderHome();updateFans();
 addEnToggles(document);
-new MutationObserver(function(){addEnToggles(document);enMarkSoon();splitEn(document.querySelector('.g'));scheduleWrap();}).observe(document.querySelector('.g'),{childList:true,subtree:true});
+var moPend=false,MO_G=null;
+function moWork(){moPend=false;addEnToggles(document);enMarkSoon();splitEn(document.querySelector('.g'));scheduleWrap();try{MO_G.takeRecords();}catch(e){}}
+MO_G=new MutationObserver(function(){if(moPend)return;moPend=true;requestAnimationFrame(moWork);});
+MO_G.observe(document.querySelector('.g'),{childList:true,subtree:true});
 setLookup(lookupOn);setShowEn(showEn);updateVoiceButtons();updateTabbar((document.querySelector('.screen.on')||{}).id);enMark(document.body);new MutationObserver(enMarkSoon).observe(document.body,{childList:true,subtree:true});maybeTour('s-home');
 setTimeout(function(){var active=document.querySelector('.screen.on');if(active&&active.id==='s-home'&&document.getElementById('guide-bubble').hidden)guideScreen('s-home');},600);olWake();olGuideScarf();setTimeout(olPeek,800);
 setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var c=document.querySelector('.screen.on .hb-dog');if(c&&r<.5)ollieAct(c,r<.2?'nod':r<.35?'look':'tilt',1800);else if(r>.75)ollie(r>.9?'tilt':'nod');},7000);
@@ -6751,7 +6758,7 @@ body.task-on #coach-launch span{display:none}
       if (error.name === 'NotAllowedError') {
         end('请允许访问麦克风。 · Allow microphone access.');
       } else if (error instanceof TypeError) {
-        end('无法连到语音后端。请确认 Render 部署已上线，稍后重试。 · Voice server unavailable.');
+        end('语音服务暂时连不上，请稍后再试。 · The voice service is unavailable. Please try again later.');
       } else {
         end(error.message);
       }
@@ -6759,5 +6766,33 @@ body.task-on #coach-launch span{display:none}
   };
 })();
 </script>
+
+<style id="polish-layer">
+/* ── Polish layer (loads last, so it wins the cascade). Remove this block to restore the previous look. ── */
+/* Smoothness: no live blur behind bars that scroll content under them (the main cause of scroll jank on phones) */
+.topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(248,242,237,.97)}
+.tabbar,.tasknav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.tabbar{background:rgba(255,255,255,.98)}
+.tasknav{background:rgba(255,255,255,.98)}
+.quiz-script-head{-webkit-backdrop-filter:none;backdrop-filter:none}
+.pop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(24,14,6,.55)}
+/* Touch: no 300ms tap delay, no double-tap zoom on controls */
+a,button,input,select,textarea,label,summary,[onclick],[role=button],[role=tab]{touch-action:manipulation}
+/* Tap targets at least about 40px, without changing the look */
+.xhs-copy{min-height:36px;padding:6px 14px}
+.lk-x{width:40px;height:40px}
+.rd-tool{min-height:40px}
+.en-tog{min-height:40px}
+button[onclick="goUnits()"]{min-height:36px;padding:6px 8px}
+/* Gentle fade when moving between screens */
+.screen.on{animation:polishFade .2s ease-out both}
+@keyframes polishFade{from{opacity:0}to{opacity:1}}
+/* Crisper text on retina phones */
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+/* Keyboard focus is always visible */
+button:focus-visible,a:focus-visible,[role=tab]:focus-visible,[onclick]:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #C1572D;outline-offset:2px}
+/* Pause decorative looping animation when the page is in the background */
+@media (prefers-reduced-motion:reduce){.screen.on{animation:none}}
+</style>
 </body>
 </html>
