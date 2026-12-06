@@ -189,6 +189,10 @@ def compact_assessment(result):
         value = (obj.get("PronunciationAssessment") or obj).get(name)
         return round(value) if isinstance(value, (int, float)) else None
 
+    def secs(obj, name):   # Azure times are in 100-ns ticks from the start of the recording
+        value = obj.get(name)
+        return round(value / 1e7, 3) if isinstance(value, (int, float)) else None
+
     words = []
     for word in best.get("Words") or []:
         wpa = word.get("PronunciationAssessment") or word
@@ -196,7 +200,9 @@ def compact_assessment(result):
             "w": word.get("Word", ""),
             "s": score(word, "AccuracyScore"),
             "e": wpa.get("ErrorType", "None"),
-            "p": [{"p": ph.get("Phoneme", ""), "s": score(ph, "AccuracyScore")} for ph in word.get("Phonemes") or []],
+            "o": secs(word, "Offset"), "d": secs(word, "Duration"),   # start and length in seconds (for the tone check)
+            "p": [{"p": ph.get("Phoneme", ""), "s": score(ph, "AccuracyScore"),
+                   "o": secs(ph, "Offset"), "d": secs(ph, "Duration")} for ph in word.get("Phonemes") or []],
         })
     return {
         "ok": result.get("RecognitionStatus") == "Success",

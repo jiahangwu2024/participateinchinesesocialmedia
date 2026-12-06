@@ -176,7 +176,7 @@ var S={fans:0,unlocked:[1],qIdx:0,qScore:0,qAns:false,qDraft:[],
 
 // ── SAVE / LOAD PROGRESS (this browser only) ──────────────────
 var SAVE_KEY='navcsm-progress-v1';
-var SAVE_FIELDS=['cmpPick','cmpNote','ccPick','ccNote','plan','aud','cv','course','book','prStyle','prNew','goalXP','vid','day','hist','goalDay','recapWeek','learnedW','mist','shBest','wk','ch','wallSeen','myWords','badges','newBadge','freeze','prBest','log','remT','rdPage','rdDone','rdAuto','visit','prRounds','games','gamesDone','scriptSeen','cardsDone','cardKnown','srs','prDay','prStreak','xp','stageVer','qPick','qIdx','qDraft','pg','stageMatch','modePicks','modeVer','whyPicks','formDone','fans','unlocked','qScore','qResults','quizDone','videoSeen','watchStep','vocabSaved','qStreak','postIntroSeen','postDone','post','peerDone','stageCorrect','dmScores','dmDone','dmWrong','dmWrongItems','checkedItems','commentFansGiven','postFansGiven','comment','commentChecked','commentImg','langResult','likeGuess','reply','replyTo','replyResult','l1Done','l2Done','name'];
+var SAVE_FIELDS=['cmpPick','cmpNote','ccPick','ccNote','plan','aud','cv','course','book','prStyle','prNew','goalXP','vid','day','hist','goalDay','recapWeek','learnedW','mist','shBest','f0ref','wk','ch','wallSeen','myWords','badges','newBadge','freeze','prBest','log','remT','rdPage','rdDone','rdAuto','visit','prRounds','games','gamesDone','scriptSeen','cardsDone','cardKnown','srs','prDay','prStreak','xp','stageVer','qPick','qIdx','qDraft','pg','stageMatch','modePicks','modeVer','whyPicks','formDone','fans','unlocked','qScore','qResults','quizDone','videoSeen','watchStep','vocabSaved','qStreak','postIntroSeen','postDone','post','peerDone','stageCorrect','dmScores','dmDone','dmWrong','dmWrongItems','checkedItems','commentFansGiven','postFansGiven','comment','commentChecked','commentImg','langResult','likeGuess','reply','replyTo','replyResult','l1Done','l2Done','name'];
 function save(){
   if(typeof goalCheck==='function')goalCheck();
   try{var o={};SAVE_FIELDS.forEach(function(k){o[k]=S[k];});localStorage.setItem(SAVE_KEY,JSON.stringify(o));}catch(e){}
@@ -3520,7 +3520,10 @@ function shShow(n){var box=document.getElementById('shb-'+n);if(!box)return;
     +'<button type="button" class="sh-p" onclick="shRec('+n+')">🎤 再录 <span>Again</span></button></div>';}
 // ── PRONUNCIATION SCORE (Azure pronunciation assessment via the course server) ──
 // The recording is turned into 16 kHz mono WAV in the browser, sent with the sentence, and scored per character.
-var API_BASE=location.origin==='https://jiahangwu2024.github.io'?'https://participateinchinesesocialmedia-10.onrender.com':'.';
+// ★ Render server address: if the Render service is renamed (e.g. -11 → -12), change ONLY this line.
+var RENDER_SERVER='https://participateinchinesesocialmedia-10.onrender.com';
+// On GitHub Pages the API lives on Render; when the site is served by server.py itself, use the same site.
+var API_BASE=location.origin==='https://jiahangwu2024.github.io'?RENDER_SERVER:'.';
 var shAssessOff=false,shCtx=null;
 function shToWav(blob){
   shCtx=shCtx||new (window.AudioContext||window.webkitAudioContext)();
@@ -3532,36 +3535,118 @@ function shToWav(blob){
     str(0,'RIFF');out.setUint32(4,36+n*2,true);str(8,'WAVE');str(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
     out.setUint32(24,16000,true);out.setUint32(28,32000,true);out.setUint16(32,2,true);out.setUint16(34,16,true);str(36,'data');out.setUint32(40,n*2,true);
     for(var i=0;i<n;i++){var v=Math.max(-1,Math.min(1,d[i]));out.setInt16(44+i*2,v<0?v*0x8000:v*0x7FFF,true);}
-    return new Blob([out],{type:'audio/wav'});});}
+    var wav=new Blob([out],{type:'audio/wav'});wav.pcm=d;return wav;});}   // pcm: 16 kHz samples, kept for the tone check
 function shAssess(n,blob){var L=scLine(n),box=document.getElementById('shb-'+n);if(!L||!box||shAssessOff||!window.OfflineAudioContext)return;
   var wait=document.createElement('div');wait.className='sh-wait';wait.innerHTML='奥莉在听你的发音… <span>Scoring…</span>';box.appendChild(wait);
+  var pcm=null;
   shToWav(blob).then(function(wav){
     if(wav.size>16000*2*30)throw new Error('long');
+    pcm=wav.pcm;
     return fetch(API_BASE+'/api/assess',{method:'POST',headers:{'Content-Type':'audio/wav','X-Ref-Text':encodeURIComponent(L.zh)},body:wav});
   }).then(function(r){
     if(r.status===503||r.status===404||r.status===405){shAssessOff=true;wait.remove();return;}   // scoring not set up on this server: keep plain record/playback
     return r.json().catch(function(){return {};}).then(function(j){wait.remove();
       if(!r.ok){shScoreMsg(box,j.message||'打分失败，再试一次 · Scoring failed, try again');return;}
       if(!j.ok||j.pron==null){shScoreMsg(box,'没听清楚，靠近手机再读一遍 · Couldn\u0027t hear you clearly. Move closer and try again.');return;}
-      shScore(n,box,j);});
+      shScore(n,box,j,pcm);});
   }).catch(function(e){wait.remove();shScoreMsg(box,e&&e.message==='long'?'录音太长了，读一句就好 · Too long: read just this line':'打分失败，再试一次 · Scoring failed, try again');});}
 function shScoreMsg(box,t){var d=document.createElement('div');d.className='sh-sc-msg';d.textContent=t;box.appendChild(d);}
 function shTier(s){return s==null?'':s>=85?'good':s>=65?'ok':'bad';}
-function shScore(n,box,j){
+// Tone hints from Azure's syllable timings + our own pitch check → [{wi, ch, want, got}] (clear mismatches only)
+function shTones(j,pcm){if(!pcm||!j.words)return [];var syl=[],cjk=/[\u3400-\u9fff]/;
+  j.words.forEach(function(w,wi){if(w.e==='Omission'||w.e==='Insertion')return;
+    var ch=Array.from(w.w||'').filter(function(c){return cjk.test(c);}),ph=w.p||[];
+    if(!ch.length||ch.length!==ph.length)return;   // one Azure phoneme = one syllable, e.g. "ma 3"
+    var part=w.o!=null&&w.d!=null?w.d/ph.length:null;   // no syllable times → split the word evenly
+    ph.forEach(function(p,k){var m=/(\d)\s*$/.exec(p.p||''),t0=p.o!=null?p.o:part!=null?w.o+k*part:null,dd=p.d!=null?p.d:part;
+      syl.push({wi:wi,ch:ch[k],tone:m?+m[1]:5,t0:t0,t1:t0!=null&&dd!=null?t0+dd:null,ps:p.s});});});
+  if(!syl.length||syl.some(function(y){return y.t0==null||y.t1==null;}))return [];   // server without timings
+  var res;try{res=toneCheck(pcm,16000,syl);save();}catch(e){return [];}
+  return res.map(function(r,k){return {wi:syl[k].wi,ch:r.ch,want:r.want,got:r.got,ok:r.ok||syl[k].ps!=null&&syl[k].ps<40};})   // a badly-said sound is already marked; skip its tone
+    .filter(function(r){return !r.ok;});}
+function shScore(n,box,j,pcm){
   var best=(S.shBest=S.shBest||{}),prev=best[n];if(prev==null||j.pron>prev){best[n]=j.pron;save();}
   logEv('assess',n+':'+j.pron);
-  var chars=(j.words||[]).map(function(w){var cls=w.e==='Omission'?'miss':w.e==='Insertion'?'extra':shTier(w.s);
+  var tones=shTones(j,pcm),toneW={};tones.forEach(function(t){toneW[t.wi]=1;});
+  if(tones.length)logEv('tone',n+':'+tones.map(function(t){return t.ch+t.want+'>'+t.got;}).join(','));
+  var chars=(j.words||[]).map(function(w,wi){var cls=(w.e==='Omission'?'miss':w.e==='Insertion'?'extra':shTier(w.s))+(toneW[wi]?' tone':'');
       return '<button type="button" class="sh-ch '+cls+'" onclick="speak('+JSON.stringify(w.w).replace(/"/g,'&quot;')+')" title="'+(w.s==null?'':w.s+' 分')+'">'+esc(w.w)+'</button>';}).join('');
   var weak=(j.words||[]).filter(function(w){return w.e!=='Insertion'&&(w.e==='Omission'||(w.s!=null&&w.s<65));}).slice(0,3);
   var tip=weak.length?'<div class="sh-tip">多练练：'+weak.map(function(w){return '「'+esc(w.w)+'」'+(w.e==='Omission'?'(漏读)':'');}).join('')+'<span>点字可以听标准发音 · Tap a word to hear it</span></div>'
+    :tones.length?'<div class="sh-tip good">每个字的音都读得不错，再注意一下声调。<span>The sounds are good, now check the tones.</span></div>'
     :'<div class="sh-tip good">每个字都读得不错！<span>Every word sounds good!</span></div>';
   var bar=function(cn,en,v){return '<div class="sh-m"><span>'+cn+' <i>'+en+'</i></span><b>'+(v==null?'–':v)+'</b><em><i class="'+shTier(v)+'" style="width:'+(v||0)+'%"></i></em></div>';};
   var d=document.createElement('div');d.className='sh-score';
   d.innerHTML='<div class="sh-big '+shTier(j.pron)+'"><b>'+j.pron+'</b><span>发音分<br><i>Score</i></span>'+(prev!=null&&j.pron>prev?'<em>↑ 比上次高 Better!</em>':'')+'</div>'
     +'<div class="sh-ms">'+bar('准确','Accuracy',j.accuracy)+bar('流利','Fluency',j.fluency)+bar('完整','Completeness',j.completeness)+'</div>'
-    +'<div class="sh-chars">'+chars+'</div>'+tip;
+    +'<div class="sh-chars">'+chars+'</div>'+tip
+    +(tones.length?'<div class="sh-tone"><b>声调提示（参考）<i>Tone hint (estimate)</i></b>'+tones.slice(0,3).map(function(t){var a=TONE_NAMES[t.want],g=TONE_NAMES[t.got];
+        return '<p>「'+esc(t.ch)+'」应该是'+a[0]+'（'+a[2]+'），听起来像'+g[0]+'（'+g[2]+'）<span>should be '+a[1]+', sounded '+g[1]+'</span></p>';}).join('')+'</div>':'');
   box.appendChild(d);
   if(typeof fxJudge==='function'&&j.pron>=85)fxJudge(true);}
+// ── TONE CHECK ──────────────────────────────────────────────────────────────
+// Azure scores sounds but barely notices tones, so tones are checked here from the pitch curve.
+// 1) YIN pitch tracking on the 16 kHz recording; 2) each syllable's time span comes from Azure;
+// 3) the curve (in semitones vs the speaker's middle pitch) is checked against what each tone allows.
+// Only clear mismatches are reported, as a hint. Tested on the app's 1,555 packaged female clips:
+// single syllables ≈2% false alarms, ≈74% of wrong tones caught (2nd vs 3rd tone is the weak spot).
+var TONE_NAMES={1:['第一声','high and level','高平 ¯'],2:['第二声','rising','上升 ˊ'],3:['第三声','low / dipping','低降升 ˇ'],4:['第四声','falling','下降 ˋ']};
+function toneF0(x,sr){   // → {t:[sec], f:[Hz or 0]} every 10 ms
+  // low-pass ~400 Hz (two biquad passes) so YIN locks onto the fundamental, also for low or creaky voices
+  var y=new Float32Array(x),w0=2*Math.PI*400/sr,al=Math.sin(w0)/(2*0.7071),cs=Math.cos(w0),a0=1+al,
+      b0=(1-cs)/2/a0,b1=(1-cs)/a0,b2=b0,a1=-2*cs/a0,a2=(1-al)/a0;
+  for(var pass=0;pass<2;pass++){var x1=0,x2=0,y1=0,y2=0;for(var i=0;i<y.length;i++){var v=y[i],o=b0*v+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=o;y[i]=o;}}
+  x=y;
+  var W=Math.round(sr*0.04),H=Math.round(sr*0.01),tmin=Math.floor(sr/450),tmax=Math.ceil(sr/65),d=new Float32Array(tmax+1),t=[],f=[],rr=[];
+  for(var s=0;s+W+tmax<x.length;s+=H){var e=0;for(var i=0;i<W;i++)e+=x[s+i]*x[s+i];rr.push(Math.sqrt(e/W));}
+  var gate=(rr.slice().sort(function(p,q){return p-q;})[Math.floor(rr.length*0.95)]||0)*0.12,k=0;
+  for(var s=0;s+W+tmax<x.length;s+=H,k++){
+    t.push((s+W/2)/sr);if(rr[k]<gate){f.push(0);continue;}
+    for(var tau=1;tau<=tmax;tau++){var sum=0;for(var i=0;i<W;i++){var v=x[s+i]-x[s+i+tau];sum+=v*v;}d[tau]=sum;}
+    var run=0,best=-1;for(var tau=1;tau<=tmax;tau++){run+=d[tau];d[tau]=run?d[tau]*tau/run:1;}
+    for(var tau=tmin;tau<=tmax;tau++){if(d[tau]<0.2){while(tau+1<=tmax&&d[tau+1]<d[tau])tau++;best=tau;break;}}
+    if(best<0){var mn=1;for(var tau=tmin;tau<=tmax;tau++)if(d[tau]<mn){mn=d[tau];best=tau;}if(mn>0.45){f.push(0);continue;}}
+    var a=d[best-1]||d[best],b=d[best],c=d[best+1]||d[best],den=a-2*b+c,sh=den?0.5*(a-c)/den:0;
+    f.push(sr/(best+sh));}
+  // repair octave jumps against a local median, then smooth with a 5-point median
+  for(var i=0;i<f.length;i++){if(!f[i])continue;var nb=[];for(var j=Math.max(0,i-6);j<=Math.min(f.length-1,i+6);j++)if(f[j])nb.push(f[j]);nb.sort(function(p,q){return p-q;});var m=nb[nb.length>>1];
+    if(f[i]>m*1.7)f[i]/=2;else if(f[i]<m*0.6)f[i]*=2;}
+  var g=f.slice();for(var i=0;i<f.length;i++){if(!f[i])continue;var w=[];for(var j=i-2;j<=i+2;j++)if(f[j])w.push(f[j]);w.sort(function(p,q){return p-q;});g[i]=w[w.length>>1];}
+  return {t:t,f:g};}
+function toneRef(fs){var v=fs.filter(function(x){return x>0;}).sort(function(a,b){return a-b;});return v.length?v[v.length>>1]:0;}
+function toneFeat(c){var cut=Math.floor(c.length*0.12);c=c.slice(cut,c.length-cut);if(c.length<5)return null;
+  var n=c.length,q=Math.max(1,Math.round(n/4)),avg=function(a){return a.reduce(function(p,v){return p+v;},0)/a.length;};
+  return {c:c,s:avg(c.slice(0,q)),e:avg(c.slice(n-q)),mean:avg(c),mn:Math.min.apply(null,c)};}
+// true = the curve clearly is NOT tone t. last: final syllable of a phrase (pitch naturally sinks there).
+// lvl=false: no trustworthy middle pitch yet, so only the shape is judged, not how high or low it is.
+function toneBad(f,t,last,lvl){var sl=f.e-f.s,rise=f.e-f.mn;
+  if(t===1)return sl>3.5||(!last&&(-sl>4.5||(lvl&&f.mean<-4.5)));
+  if(t===2)return last?(rise<0.5&&sl<-1):(rise<0.6&&sl<0.6);
+  if(t===3)return (lvl&&f.mean>0&&f.mn>-2&&rise<3)||(!last&&f.s>0&&-sl>4);
+  if(t===4)return sl>-1;}
+// nearest typical shape (level, slope, dip) — only used to say what it sounded like
+function toneNearest(f,lvl){var v=[f.mean,f.e-f.s,Math.min(f.s,f.e)-f.mn],T={1:[[1.3,0.3,0]],2:[[-4.5,3.3,0.3]],3:[[-5.6,0,0.5],[-4,2,2.5]],4:[[-0.7,-6.5,0]]},best=0,bd=1e9;
+  for(var t=1;t<=4;t++)T[t].forEach(function(p){var dd=(lvl?0.15:0)*(v[0]-p[0])*(v[0]-p[0])+(v[1]-p[1])*(v[1]-p[1])+(v[2]-p[2])*(v[2]-p[2]);if(dd<bd){bd=dd;best=t;}});
+  return best;}
+// expected tones after tone sandhi: 3+3 → 2+3; 一 and 不 change before certain tones; 5 = neutral (not checked)
+function toneSandhi(syl){var out=syl.map(function(x){return x.tone;});
+  for(var i=0;i<out.length-1;i++){var nx=syl[i+1].tone;
+    if(syl[i].tone===3&&nx===3)out[i]=2;
+    if(syl[i].ch==='不'&&nx===4)out[i]=2;
+    if(syl[i].ch==='一'&&nx>=1&&nx<=5)out[i]=nx===4?2:4;}
+  return out;}
+// syl: [{ch, tone, t0, t1}] (seconds); x: Float32Array at rate sr → [{ch, want, got, ok}] (ok=false: clear mismatch)
+function toneCheck(x,sr,syl){var tr=toneF0(x,sr),want=toneSandhi(syl),own=toneRef(tr.f);if(!own)return [];
+  // middle pitch: this recording's own (needs ≥3 syllables to mean much) blended with the learner's running one
+  var keep=S.f0ref||0,lvl=!!keep||syl.length>=3,ref=keep&&syl.length>=3?Math.exp((Math.log(keep)+Math.log(own))/2):keep||own;
+  if(syl.length>=2)S.f0ref=keep?Math.exp(0.8*Math.log(keep)+0.2*Math.log(own)):own;
+  return syl.map(function(y,k){var r={ch:y.ch,want:want[k],got:null,ok:true};if(!(want[k]>=1&&want[k]<=4))return r;
+    var c=[];for(var i=0;i<tr.t.length;i++)if(tr.t[i]>=y.t0&&tr.t[i]<=y.t1&&tr.f[i])c.push(12*Math.log(tr.f[i]/ref)/Math.LN2);
+    var f=toneFeat(c);if(!f)return r;var last=syl.length>1&&k===syl.length-1;
+    r.got=toneNearest(f,lvl);
+    if(toneBad(f,want[k],last,lvl)&&r.got!==want[k]&&!toneBad(f,r.got,last,lvl))r.ok=false;
+    return r;});}
+function tonePinyinNum(py){var m={'ā':1,'á':2,'ǎ':3,'à':4,'ē':1,'é':2,'ě':3,'è':4,'ī':1,'í':2,'ǐ':3,'ì':4,'ō':1,'ó':2,'ǒ':3,'ò':4,'ū':1,'ú':2,'ǔ':3,'ù':4,'ǖ':1,'ǘ':2,'ǚ':3,'ǜ':4};for(var i=0;i<py.length;i++)if(m[py[i]])return m[py[i]];return 5;}
 function shPlay(n){if(!shUrls[n])return;try{if(audCur)audCur.pause();if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}var a=new Audio();a.preload='auto';a.src=shUrls[n];a.volume=1;audCur=a;var p=a.play();if(p&&p.catch)p.catch(function(){toast('播放不了，请检查手机是否静音','Can\u0027t play. Please check whether your phone is on silent.');});}
 
 

@@ -1990,3 +1990,11 @@ details[open]>summary .vt-chev{transform:rotate(225deg);margin-bottom:-3px}
 .sh-ch.miss{background:#EEE;color:#999;text-decoration:line-through}.sh-ch.extra{display:none}
 .sh-tip{font-size:12px;font-weight:800;color:#A1401D}.sh-tip.good{color:#50843E}
 .sh-tip span{display:block;margin-top:2px;color:var(--ink3)}
+/* tone hint under the score */
+.sh-ch.tone{box-shadow:inset 0 -3px 0 #e0a100}
+.sh-tone{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff7e0;border:1px solid #f1d98a;font-size:14px;line-height:1.5}
+.sh-tone b{display:block;font-size:13px;color:#8a6400;margin-bottom:4px}
+.sh-tone b i,.sh-tone span{font-style:normal;font-weight:400;color:#8a7a50;font-size:12px}
+.sh-tone b i{margin-left:6px}
+.sh-tone p{margin:4px 0}
+.sh-tone span{display:block}
