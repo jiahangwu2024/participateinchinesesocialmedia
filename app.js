@@ -3562,7 +3562,7 @@ function shTones(j,pcm){if(!pcm||!j.words)return [];var syl=[],cjk=/[\u3400-\u9f
       syl.push({wi:wi,ch:ch[k],tone:m?+m[1]:5,t0:t0,t1:t0!=null&&dd!=null?t0+dd:null,ps:p.s});});});
   if(!syl.length||syl.some(function(y){return y.t0==null||y.t1==null;}))return [];   // server without timings
   var res;try{res=toneCheck(pcm,16000,syl);save();}catch(e){return [];}
-  return res.map(function(r,k){return {wi:syl[k].wi,ch:r.ch,want:r.want,got:r.got,ok:r.ok||syl[k].ps!=null&&syl[k].ps<40};})   // a badly-said sound is already marked; skip its tone
+  return res.map(function(r,k){return {wi:syl[k].wi,ch:r.ch,want:r.want,got:r.got,ok:r.ok};})
     .filter(function(r){return !r.ok;});}
 function shScore(n,box,j,pcm){
   var best=(S.shBest=S.shBest||{}),prev=best[n];if(prev==null||j.pron>prev){best[n]=j.pron;save();}
