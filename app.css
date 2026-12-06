@@ -1998,3 +1998,25 @@ details[open]>summary .vt-chev{transform:rotate(225deg);margin-bottom:-3px}
 .sh-tone b i{margin-left:6px}
 .sh-tone p{margin:4px 0}
 .sh-tone span{display:block}
+/* ── Ollie: one dog, light bubble beside him, a dot when he has a tip ── */
+#coach-launch{display:none!important}   /* chat now opens from Ollie's bubble or the home page button */
+.guide{flex-direction:row;align-items:flex-end}
+.guide-bubble{background:#FFF9F3;color:#3A2E27;border:1px solid #EADBCD;box-shadow:0 6px 20px rgba(80,50,30,.14);font-size:13.5px;line-height:1.6;max-width:min(250px,calc(100vw - 112px));margin-bottom:34px;border-radius:16px 16px 4px 16px}
+.guide-name{color:#B0512C}
+.guide-x{color:#9C8A7A}.guide-x:hover{background:rgba(0,0,0,.05)}
+.guide-bubble .en-tog{color:#B0512C}
+.guide-bubble .en-ins{color:#7A6A5C;opacity:1}
+.guide-bubble .ol-skip{background:#F1E6DB}
+.ol-chat{display:block;margin-top:8px;border:0;background:#E8F0F1;color:#304E53;font:600 12.5px/1 inherit;font-family:inherit;border-radius:99px;padding:7px 11px;cursor:pointer}
+.ol-chat .en-x{font-weight:400;opacity:.8}
+.guide-av{position:relative}
+.guide-av.ol-has::after{content:'';position:absolute;top:8px;right:10px;width:12px;height:12px;border-radius:50%;background:#C1572D;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+/* leave room at the bottom of every page so Ollie never sits on the last card */
+.screen.on{padding-bottom:96px}
+/* one header per task page: the step header already names the lesson and task, so the chip above it goes */
+.screen>.chip:has(+ .task-head){display:none}
+.th-name{font-weight:800;color:var(--ink,#2B211C)}
+/* watch page: the step header is enough, and only the Xiaohongshu button is the big orange one */
+#watch-steps{display:none}
+#watch-1>.pbtn{background:#fff;color:#B0512C;border:1.5px solid #E3B9A3;box-shadow:none}
+.guide-bubble:not(.ol-tap) .ol-chat{display:none}

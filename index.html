@@ -73,7 +73,7 @@
       <div class="goal"><span class="gi" style="background:#F8ECE1;color:#8B5221">2</span><div><b>发帖</b> 用合适的结构发一条自己的视频笔记<span class="en-auto">Post your own video note with the right structure</span></div></div>
       <div class="goal"><span class="gi" style="background:#E5EEE2;color:#436139">3</span><div><b>评论</b> 像网友一样得体地评论、回复<span class="en-auto">Comment and reply appropriately, like a real user</span></div></div>
     </div>
-    <button type="button" class="pbtn home-start" id="home-start" onclick="goUnits()">开始学习 Start learning →</button>
+    <button type="button" class="pbtn home-start" id="home-start" onclick="homeStart()">开始学习 Start learning →</button>
     <div class="hub-actions no-print" id="hub-actions">
       <button class="sbtn" onclick="helpTour()">使用说明 How it works</button>
       <div class="voice-pick" role="radiogroup" aria-label="发音 Voice"><span class="vp-lbl">发音 <i class="en-auto">Voice</i></span><button type="button" role="radio" class="voice-opt" data-v="f" onclick="setVoice('f')">AI 女声 <i class="en-auto">Female</i></button><button type="button" role="radio" class="voice-opt" data-v="m" onclick="setVoice('m')">AI 男声 <i class="en-auto">Male</i></button></div>
@@ -823,6 +823,7 @@
     <div class="guide-name">奥莉 Ollie</div>
     <div id="guide-text" role="status" aria-live="polite"></div>
     <button type="button" class="ol-skip" onclick="olTipSkip()">跳过 <span class="en-x">Skip</span></button><span class="ol-count" id="ol-count"></span>
+    <button type="button" class="ol-chat" onclick="guideHide();document.getElementById('coach-launch').click()">💬 和奥莉聊天 <span class="en-x">Chat with Ollie</span></button>
   </div>
   <button type="button" class="guide-av" id="guide-av" aria-label="奥莉：点我看提示 Tap Ollie for a tip" aria-expanded="false" onclick="guideToggle()"><span class="dg" aria-hidden="true"><i class="dg-tl" style="background-image:var(--dg-tail)"></i><i class="dg-b" style="background-image:var(--dg-body)"></i><i class="dg-b dg-sc" style="background-image:var(--dg-scarfb)"></i><span class="dg-h"><i style="background-image:var(--dg-head)"></i><i class="dg-lid" style="background-image:var(--dg-lids)"></i><i class="dg-hp" style="background-image:var(--dg-happy)"></i><i class="dg-m" style="background-image:var(--dg-mouth)"></i><b class="dg-st"></b><b class="dg-st"></b><b class="dg-st"></b><b class="dg-st"></b><b class="dg-toy"></b></span><i class="dg-b dg-sc" style="background-image:var(--dg-scarf)"></i><span class="dg-z"><b>Z</b><b>z</b><b>z</b></span></span></button>
 </div>
@@ -1155,9 +1156,7 @@ body.task-on #coach-launch span{display:none}
       await resumed;
       await prepareMicrophone(call);
       if (active !== call) return;
-      const voiceEndpoint = location.origin === 'https://jiahangwu2024.github.io'
-        ? 'https://participateinchinesesocialmedia-10.onrender.com/api/voice'
-        : './api/voice';
+      const voiceEndpoint = API_BASE + '/api/voice';   // server address is set once in app.js (RENDER_SERVER)
       const reply = await fetch(voiceEndpoint, {
         method:'POST', signal:call.abort.signal,
         headers:{'Content-Type':'application/json'},

@@ -1026,7 +1026,15 @@ function renderHome(){var pr=pathProgress(),h='';
     else if(SHOW_SOON_UNITS)h+='<div class="u-card soon" role="button" tabindex="0" onclick="unitLocked('+u.n+')"><div class="u-top"><span class="u-n">第 '+u.n+' 单元<span class="en-auto"> · Unit '+u.n+'</span></span><span class="u-st">🔒 即将推出<span class="en-auto"> Coming soon</span></span></div><div class="u-name">'+u.name+' <span class="en-auto">'+u.en+'</span></div><button type="button" class="sbtn u-go" aria-disabled="true">🔒 即将推出 Coming soon</button></div>';
   });
   document.getElementById('home-units').innerHTML=h;}
-function goHome(){dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];show('s-home');}
+function goHome(){dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];homeStartLabel();show('s-home');}
+// Only one unit open → skip the unit list. Returning learners jump straight into their next task.
+function oneUnit(){return !SHOW_SOON_UNITS&&UNITS.filter(function(u){return u.live;}).length===1;}
+function homeStarted(){return !!(S&&S.visit&&Object.keys(S.visit).length);}
+function homeStart(){introMark();if(!oneUnit()){goUnits();return;}
+  if(homeStarted()){try{openCourse(S.course||1);hubContinue();return;}catch(e){}}
+  goChallengeVideos();}
+function homeStartLabel(){var b=document.getElementById('home-start');if(!b)return;
+  b.innerHTML=homeStarted()?'继续学习 <span class="en-x">Continue</span> →':'开始学习 <span class="en-x">Start learning</span> →';}
 function goUnits(){dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];renderHome();show('s-units');}
 function openUnit(n){if(n!==1)return;goChallengeVideos();}
 var toastT=null;
@@ -1077,7 +1085,7 @@ var NAV_STACK=[],NAV_BACK=false;
 // every other page goes back to the tab you came from. The phone's back gesture does the same.
 var NAV_NAME={'s-home':'首页','s-units':'学习单元','s-video-hub':'精讲视频','s-hub':'学习','s-prac':'练习','s-report':'我的'};
 var NAV_ROOTS={'s-hub':'学习','s-prac':'练习','s-report':'我的'},NAV_ROOT=(function(){try{return sessionStorage.getItem('navcsm-root')||'s-hub';}catch(e){return 's-hub';}})();
-function navParent(id){if(id==='s-home')return null;if(id==='s-units')return 's-home';if(id==='s-video-hub')return 's-units';if(id==='s-hub'||id==='s-video')return 's-video-hub';if(NAV_ROOTS[id])return id==='s-prac'||id==='s-report'?'s-home':null;return 's-hub';}
+function navParent(id){if(id==='s-home')return null;if(id==='s-units')return 's-home';if(id==='s-video-hub')return oneUnit()?'s-home':'s-units';if(id==='s-hub'||id==='s-video')return 's-video-hub';if(NAV_ROOTS[id])return id==='s-prac'||id==='s-report'?'s-home':null;return 's-hub';}
 function goRoot(r){if(r==='s-prac')goPrac();else if(r==='s-report')showReport();else if(r==='s-home')goHome();else if(r==='s-units')goUnits();else if(r==='s-video-hub')goChallengeVideos();else backToHub();}
 function navUp(){var cur=(document.querySelector('.screen.on')||{}).id,p=navParent(cur);if(p)goRoot(p);}
 function navArm(id){try{if(!NAV_ROOTS[id]&&id!=='s-home'&&!(history.state&&history.state.sub))history.pushState({sub:1},'');}catch(e){}}
@@ -1310,12 +1318,12 @@ function rdBubble(L,isNew){
 function rdRender(anim){
   var lines=rdLines(rdPage),n=lines.length,sh=Math.min(rdShown,n),last=rdPage===RD_PAGES.length-1;
   document.getElementById('rd-fill').style.width=((rdPage+sh/n)/RD_PAGES.length*100)+'%';
-  document.getElementById('rd-n').textContent=(rdPage+1)+' / '+RD_PAGES.length;
+  document.getElementById('rd-n').textContent='第 '+(rdPage+1)+' / '+RD_PAGES.length+' 段';
   var kn=0,R1=srs();L1_WORDS.forEach(function(w,i){if(R1[KP+'w'+i]&&R1[KP+'w'+i].b>=1)kn++;});document.getElementById('rd-known').innerHTML=kn?'<div class="rd-known"><i></i>绿色是你已经学会的词 <b>'+kn+'/'+L1_WORDS.length+'</b><span>Green = words you know</span></div>':'';
   var h='';for(var i=0;i<sh;i++)h+=rdBubble(lines[i],anim&&i===sh-1);
   document.getElementById('sc-list').innerHTML=h;
   var f='';
-  if(sh<n)f='<button type="button" class="pbtn rd-more" onclick="rdMore()">▶ 下一句 <span>Next line</span><small>'+sh+' / '+n+'</small></button>';
+  if(sh<n)f='<button type="button" class="pbtn rd-more" onclick="rdMore()">▶ 下一句 <span>Next line</span></button>';
   else f=rdQuizHtml(rdPage,last);
   if(rdPage>0)f+='<button type="button" class="rd-prev" onclick="rdGo('+(rdPage-1)+')">‹ 上一段 Previous part</button>';
   var ft=document.getElementById('rd-foot');ft.innerHTML=f;addEnToggles(ft);
@@ -3834,7 +3842,8 @@ function renderTaskHead(id,m){var sc=document.getElementById(id);if(!sc)return;v
   var L=PATH[m[0]],tx=TASK_DO[id];if(!tx){if(h)h.remove();return;}
   if(!h){h=document.createElement('div');h.className='task-head';var c=sc.querySelector(':scope > .chip');if(c)c.after(h);else sc.prepend(h);}
   var dots=L.tasks.map(function(t,j){return '<i class="'+(j===m[1]?'on':(t.done()?'ok':''))+'"></i>';}).join('');
-  h.innerHTML='<div class="th-step"><span>'+esc(L.t.split(' · ')[0])+' · 第 '+(m[1]+1)+' 步 / 共 '+L.tasks.length+' 步<span class="en-x" style="display:inline;margin-left:4px"> Step '+(m[1]+1)+' of '+L.tasks.length+'</span></span><span class="th-dots">'+dots+'</span></div>'
+  var tk=L.tasks[m[1]]||{};
+  h.innerHTML='<div class="th-step"><span>'+esc(L.t.split(' · ')[0])+(tk.n?' · <b class="th-name">'+esc(tk.n)+'</b>':'')+' · 第 '+(m[1]+1)+' / '+L.tasks.length+' 步<span class="en-x" style="display:inline;margin-left:4px"> Step '+(m[1]+1)+' of '+L.tasks.length+'</span></span><span class="th-dots">'+dots+'</span></div>'
     +'<div class="th-do"><b>要做什么</b>'+tx[0]+'<span class="en-x">'+tx[1]+'</span></div>';}
 function taskDoneWatch(){var id=(document.querySelector('.screen.on')||{}).id,i=curTaskIdx(id);if(i<0||!tdShow||tdShow.id!==id)return;
   var f=flatTasks(),m=f[i],t=PATH[m[0]].tasks[m[1]],d=!!t.done(),nx=document.querySelector('#tasknav .tn-next');
@@ -3938,7 +3947,7 @@ function guideSay(mood,cn,en,ms){
 }
 function guideHide(){
   clearTimeout(guideTimer);
-  document.getElementById('guide-bubble').hidden=true;
+  var gb=document.getElementById('guide-bubble');gb.hidden=true;gb.classList.remove('ol-tap');
   document.getElementById('guide-av').setAttribute('aria-expanded','false');
 }
 
@@ -3955,19 +3964,25 @@ function olTipScan(){var sc=document.querySelector('.screen.on');if(!sc)return;v
   sc.querySelectorAll(OL_TIP_SEL).forEach(function(b){if(b.classList.contains('ol-tip-hide')||b.closest('.ol-tip-hide'))return;if(b.querySelector(OL_TIP_KEEP)||b.querySelector('.inslbl')&&/真实评论/.test(b.querySelector('.inslbl').textContent))return;
     if(!b.offsetParent)return;var tt=olTipText(b);if(!tt.cn||tt.cn.length<4)return;b.classList.add('ol-tip-hide');b._olt=tt;
     var k=olTipKey(tt.cn);if(!olTipDone[k])found.push({k:k,cn:tt.cn,en:tt.en});});
-  if(found.length){olTipQ=olTipQ.concat(found);if(!olTipCur&&!olTipPend){var bb=document.getElementById('guide-bubble'),busy=bb&&!bb.hidden;olTipPend=setTimeout(function(){olTipPend=null;if(!olTipCur)olTipNext();},busy?5000:700);}}}
+  if(found.length){olTipQ=olTipQ.concat(found);olDot(true);if(!olTipCur&&!olTipPend){var bb=document.getElementById('guide-bubble'),busy=bb&&!bb.hidden;olTipPend=setTimeout(function(){olTipPend=null;if(!olTipCur)olTipNext(true);},busy?5000:700);}}}
 var olTipPend=null;
-function olTipNext(){clearTimeout(olTipT);var b=document.getElementById('guide-bubble');
-  if(!olTipQ.length){olTipCur=null;if(b)b.classList.remove('ol-q');return;}
-  var t=olTipQ.shift();olTipCur=t;olTipDone[t.k]=1;try{localStorage.setItem('navcsm-oltips',JSON.stringify(olTipDone));}catch(e){}
+function olTipNext(auto){clearTimeout(olTipT);var b=document.getElementById('guide-bubble');
+  if(!olTipQ.length){olTipCur=null;olDot(false);if(b)b.classList.remove('ol-q');return;}
+  var t=olTipQ.shift();if(!olTipQ.length)olDot(false);
+  if(auto){olTipCur=null;olTipDone[t.k]=1;try{localStorage.setItem('navcsm-oltips',JSON.stringify(olTipDone));}catch(e){}   // first tip pops alone and fades; the rest wait for a tap
+    if(b)b.classList.remove('ol-q');guideSay('normal',t.cn,t.en,Math.max(6000,2500+t.cn.length*160));return;}olTipCur=t;olTipDone[t.k]=1;try{localStorage.setItem('navcsm-oltips',JSON.stringify(olTipDone));}catch(e){}
   guideSay('normal',t.cn,t.en);if(b)b.classList.add('ol-q');var c=document.getElementById('ol-count');if(c)c.textContent=olTipQ.length?'还有 '+olTipQ.length+' 条':'';
   olTipT=setTimeout(function(){if(olTipQ.length)olTipNext();else{olTipCur=null;if(b)b.classList.remove('ol-q');guideTimer=setTimeout(guideHide,4000);}},Math.max(4500,1800+t.cn.length*160));}
 function olTipSkip(){clearTimeout(olTipT);clearTimeout(olTipPend);olTipPend=null;olTipQ=[];olTipCur=null;var b=document.getElementById('guide-bubble');if(b)b.classList.remove('ol-q');guideHide();}
 // tapping Ollie replays the tips of this page
 function olTipsHere(){var sc=document.querySelector('.screen.on');if(!sc)return [];var out=[];sc.querySelectorAll('.ol-tip-hide').forEach(function(b){if(b._olt&&(b.offsetParent!==null||b.parentElement&&b.parentElement.offsetParent!==null))out.push({k:olTipKey(b._olt.cn),cn:b._olt.cn,en:b._olt.en});});return out;}
 var olTipScanT=null;function olTipScanSoon(){clearTimeout(olTipScanT);olTipScanT=setTimeout(olTipScan,250);}
+function olDot(on){var a=document.getElementById('guide-av');if(a)a.classList.toggle('ol-has',!!on);}
 function guideToggle(){
-  if(!document.getElementById('guide-bubble').hidden){olTipSkip();return;}
+  var gb=document.getElementById('guide-bubble');if(!gb.hidden){olTipSkip();return;}
+  gb.classList.add('ol-tap');   // opened by a tap: also offer the chat button
+  if(GUIDE_TIPS[guideCur]&&!guideSeen[guideCur]){guideSeen[guideCur]=true;try{localStorage.setItem('navcsm-guide',JSON.stringify(guideSeen));}catch(e){}olDot(false);
+    guideSay('normal',GUIDE_TIPS[guideCur][0],GUIDE_TIPS[guideCur][1]);return;}
   var here=olTipsHere();if(here.length){olTipQ=here;olTipNext();return;}
   var tip=GUIDE_TIPS[guideCur]||['需要提示时随时问我。我会按当前页面帮你；也可以看看屏幕上的按钮继续。','Tap me whenever you need a hint. I\u0027ll help with the current screen; you can also follow the buttons you see.'];
   guideSay('think',tip[0],tip[1]);
@@ -3976,9 +3991,9 @@ function guideScreen(id){
   guideCur=id;olTipQ=[];clearTimeout(olTipT);clearTimeout(olTipPend);olTipPend=null;olTipCur=null;setTimeout(olTipScan,900);
   document.getElementById('guide').setAttribute('data-mood','normal');
   var intro=false;if(id==='s-home'){try{intro=localStorage.getItem('navcsm-ollie-intro')!=='2';if(intro)localStorage.setItem('navcsm-ollie-intro','2');}catch(e){intro=!guideSeen[id];}}
+  olDot(false);
   if((guideSeen[id]&&!intro)||!GUIDE_TIPS[id]){guideHide();return;}
-  guideSeen[id]=true;try{localStorage.setItem('navcsm-guide',JSON.stringify(guideSeen));}catch(e){}
-  guideSay('normal',GUIDE_TIPS[id][0],GUIDE_TIPS[id][1],8000);
+  guideHide();olDot(true);   // page tips never pop up by themselves (the first-visit tour already says hello): a dot on Ollie, the tip opens when tapped
 }
 document.getElementById('guide-bubble').addEventListener('click',function(){clearTimeout(guideTimer);});
 
@@ -4044,5 +4059,5 @@ function moWork(){moPend=false;addEnToggles(document);enMarkSoon();splitEn(docum
 MO_G=new MutationObserver(function(){if(moPend)return;moPend=true;requestAnimationFrame(moWork);});
 MO_G.observe(document.querySelector('.g'),{childList:true,subtree:true});
 setLookup(lookupOn);setShowEn(showEn);updateVoiceButtons();updateTabbar((document.querySelector('.screen.on')||{}).id);enMark(document.body);new MutationObserver(enMarkSoon).observe(document.body,{childList:true,subtree:true});maybeTour('s-home');
-setTimeout(function(){var active=document.querySelector('.screen.on');if(active&&active.id==='s-home'&&document.getElementById('guide-bubble').hidden)guideScreen('s-home');},600);olWake();olGuideScarf();setTimeout(olPeek,800);
+homeStartLabel();setTimeout(function(){var active=document.querySelector('.screen.on');if(active&&active.id==='s-home'&&document.getElementById('guide-bubble').hidden)guideScreen('s-home');},600);olWake();olGuideScarf();setTimeout(olPeek,800);
 setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var c=document.querySelector('.screen.on .hb-dog');if(c&&r<.5)ollieAct(c,r<.2?'nod':r<.35?'look':'tilt',1800);else if(r>.75)ollie(r>.9?'tilt':'nod');},7000);
