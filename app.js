@@ -3520,7 +3520,7 @@ function shShow(n){var box=document.getElementById('shb-'+n);if(!box)return;
     +'<button type="button" class="sh-p" onclick="shRec('+n+')">🎤 再录 <span>Again</span></button></div>';}
 // ── PRONUNCIATION SCORE (Azure pronunciation assessment via the course server) ──
 // The recording is turned into 16 kHz mono WAV in the browser, sent with the sentence, and scored per character.
-var API_BASE=location.origin==='https://jiahangwu2024.github.io'?'https://participateinchinesesocialmedia-3.onrender.com':'.';
+var API_BASE=location.origin==='https://jiahangwu2024.github.io'?'https://participateinchinesesocialmedia-10.onrender.com':'.';
 var shAssessOff=false,shCtx=null;
 function shToWav(blob){
   shCtx=shCtx||new (window.AudioContext||window.webkitAudioContext)();
