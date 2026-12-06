@@ -176,7 +176,7 @@ var S={fans:0,unlocked:[1],qIdx:0,qScore:0,qAns:false,qDraft:[],
 
 // ── SAVE / LOAD PROGRESS (this browser only) ──────────────────
 var SAVE_KEY='navcsm-progress-v1';
-var SAVE_FIELDS=['cmpPick','cmpNote','ccPick','ccNote','plan','aud','cv','course','book','prStyle','prNew','goalXP','vid','day','hist','goalDay','recapWeek','learnedW','mist','wk','ch','wallSeen','myWords','badges','newBadge','freeze','prBest','log','remT','rdPage','rdDone','rdAuto','visit','prRounds','games','gamesDone','scriptSeen','cardsDone','cardKnown','srs','prDay','prStreak','xp','stageVer','qPick','qIdx','qDraft','pg','stageMatch','modePicks','modeVer','whyPicks','formDone','fans','unlocked','qScore','qResults','quizDone','videoSeen','watchStep','vocabSaved','qStreak','postIntroSeen','postDone','post','peerDone','stageCorrect','dmScores','dmDone','dmWrong','dmWrongItems','checkedItems','commentFansGiven','postFansGiven','comment','commentChecked','commentImg','langResult','likeGuess','reply','replyTo','replyResult','l1Done','l2Done','name'];
+var SAVE_FIELDS=['cmpPick','cmpNote','ccPick','ccNote','plan','aud','cv','course','book','prStyle','prNew','goalXP','vid','day','hist','goalDay','recapWeek','learnedW','mist','shBest','wk','ch','wallSeen','myWords','badges','newBadge','freeze','prBest','log','remT','rdPage','rdDone','rdAuto','visit','prRounds','games','gamesDone','scriptSeen','cardsDone','cardKnown','srs','prDay','prStreak','xp','stageVer','qPick','qIdx','qDraft','pg','stageMatch','modePicks','modeVer','whyPicks','formDone','fans','unlocked','qScore','qResults','quizDone','videoSeen','watchStep','vocabSaved','qStreak','postIntroSeen','postDone','post','peerDone','stageCorrect','dmScores','dmDone','dmWrong','dmWrongItems','checkedItems','commentFansGiven','postFansGiven','comment','commentChecked','commentImg','langResult','likeGuess','reply','replyTo','replyResult','l1Done','l2Done','name'];
 function save(){
   if(typeof goalCheck==='function')goalCheck();
   try{var o={};SAVE_FIELDS.forEach(function(k){o[k]=S[k];});localStorage.setItem(SAVE_KEY,JSON.stringify(o));}catch(e){}
@@ -1014,6 +1014,8 @@ function hubContinue(){var c=pathCurrent();if(c)pathGo(c[0],c[1]);else showRepor
 var UNITS=[{n:1,name:'挑战类视频',en:'Challenge videos',ex:'例子：铁蛋「我的新形象有没有很惊艳」',exen:'Example: Tyler’s makeover challenge',live:true},
   {n:2,name:'Genre 2',en:'Coming soon',live:false},{n:3,name:'Genre 3',en:'Coming soon',live:false}];
 function pathProgress(){var d=0,t=0;PATH.forEach(function(lv){lv.tasks.forEach(function(x){t++;if(x.done())d++;});});return [d,t];}
+// Units that are not out yet are hidden (the "更多单元正在制作中" line below the list says more are coming).
+var SHOW_SOON_UNITS=false;
 function renderHome(){var pr=pathProgress(),h='';
   UNITS.forEach(function(u){
     if(u.live){var pct=Math.round(pr[0]/pr[1]*100),lbl=pr[0]===0?'开始 Start':(pr[0]>=pr[1]?'复习 Review':'继续 Continue');
@@ -1021,7 +1023,7 @@ function renderHome(){var pr=pathProgress(),h='';
         +'<div class="u-name">'+u.name+' <span class="en-auto">'+u.en+'</span></div><div class="u-ex">'+u.ex+'<span class="en-auto">'+u.exen+'</span></div>'
         +'<div class="u-prog"><div class="u-bar"><i style="width:'+pct+'%"></i></div><span>'+pr[0]+'/'+pr[1]+'</span></div>'
         +'<button type="button" class="pbtn u-go" onclick="openUnit('+u.n+')">'+lbl+' →</button></div>';}
-    else h+='<div class="u-card soon" role="button" tabindex="0" onclick="unitLocked('+u.n+')"><div class="u-top"><span class="u-n">第 '+u.n+' 单元<span class="en-auto"> · Unit '+u.n+'</span></span><span class="u-st">🔒 即将推出<span class="en-auto"> Coming soon</span></span></div><div class="u-name">'+u.name+' <span class="en-auto">'+u.en+'</span></div><button type="button" class="sbtn u-go" aria-disabled="true">🔒 即将推出 Coming soon</button></div>';
+    else if(SHOW_SOON_UNITS)h+='<div class="u-card soon" role="button" tabindex="0" onclick="unitLocked('+u.n+')"><div class="u-top"><span class="u-n">第 '+u.n+' 单元<span class="en-auto"> · Unit '+u.n+'</span></span><span class="u-st">🔒 即将推出<span class="en-auto"> Coming soon</span></span></div><div class="u-name">'+u.name+' <span class="en-auto">'+u.en+'</span></div><button type="button" class="sbtn u-go" aria-disabled="true">🔒 即将推出 Coming soon</button></div>';
   });
   document.getElementById('home-units').innerHTML=h;}
 function goHome(){dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];show('s-home');}
@@ -1233,8 +1235,8 @@ function histPush(){return;if(NAV_BACK||Date.now()<histHold)return;if(histIdx<0)
 // record the first screen as soon as the app is up, so it is the first step back
 function histInit(){if(histIdx>=0)return;histIdx=0;  // reload: come back to the page you were on
   var done=false;try{var v=JSON.parse(sessionStorage.getItem('navcsm-view')||'null');if(v&&v.id&&v.id!=='s-home'&&document.getElementById(v.id)){restoreView(v);done=true;}}catch(e){}
-  if(!done&&introSeen()&&(document.querySelector('.screen.on')||{}).id==='s-home')goUnits();}
-// first visit: show the intro (home) page; after that, open straight to the units
+  if(!done&&introSeen()&&(document.querySelector('.screen.on')||{}).id==='s-home'){try{openCourse(S.course||1);}catch(e){goUnits();}}}
+// first visit: show the intro (home) page; after that, open straight to the current lesson page
 function introSeen(){try{if(localStorage.getItem('navcsm-intro'))return true;}catch(e){}return !!(S&&((S.visit&&Object.keys(S.visit).length)||S.xp));}
 function introMark(){try{localStorage.setItem('navcsm-intro','1');}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',histInit);else setTimeout(histInit,0);
@@ -3443,11 +3445,13 @@ var BADGES=[
  ['wk4','📬','完成 4 次每周一帖','4 weekly posts',function(){return wkDoneCount()>=4;}],
  ['real','🌏','完成真实挑战','Real-world challenge',function(){return chDoneCount()>=1;}],
  ['w10','📌','收藏 10 个生词','Saved 10 words',function(){return vocabSaved().length>=10;}]];
+// Simplified rewards: only stars (daily goal) and the day streak are shown. Set BADGES_ON=true to bring badges back.
+var BADGES_ON=false;
 var badgeBusy=false;
-function checkBadges(){if(badgeBusy)return;badgeBusy=true;try{S.badges=S.badges||[];var nw=[];
+function checkBadges(){if(!BADGES_ON||badgeBusy)return;badgeBusy=true;try{S.badges=S.badges||[];var nw=[];
   BADGES.forEach(function(b){if(S.badges.indexOf(b[0])<0&&b[4]()){S.badges.push(b[0]);nw.push(b);}});
   if(nw.length){S.newBadge=true;save();var b=nw[nw.length-1];toast('🏅 新徽章：'+b[1]+' '+b[2],'New badge: '+b[3]);tabDot();}}finally{badgeBusy=false;}}
-function tabDot(){var t=document.querySelector('#tabbar .tab[data-scr="s-report"]');if(t)t.classList.toggle('dot',!!S.newBadge);}
+function tabDot(){var t=document.querySelector('#tabbar .tab[data-scr="s-report"]');if(t)t.classList.toggle('dot',BADGES_ON&&!!S.newBadge);}
 
 // my progress (on 我的)
 function progHtml(){var r=srs(),kw=0,kp=0;L1_WORDS.forEach(function(w,i){if(r[KP+'w'+i]&&r[KP+'w'+i].b>=1)kw++;});L1_PATS.forEach(function(p,i){if(r[KP+'p'+i]&&r[KP+'p'+i].b>=1)kp++;});
@@ -3456,10 +3460,10 @@ function progHtml(){var r=srs(),kw=0,kp=0;L1_WORDS.forEach(function(w,i){if(r[KP
     [!!S.postDone,'我能发一条结构完整的视频笔记','I can post a well-built video note'],[!!(S.formDone||S.commentChecked),'我能写一条得体的评论和回复','I can write a fitting comment and reply'],[chDoneCount()>=1,'我能在真的小红书上互动','I can take part on the real Xiaohongshu']];
   var h='<div class="me-card"><div class="me-top"><div class="me-ring" style="background:conic-gradient(#D28440 '+deg+'deg,#F8EBDF 0)"><div><b>'+pct+'%</b><small>重点表达<br><span class="en-x">Key expressions</span></small></div></div>'
     +'<div class="me-nums"><div><b>'+kw+'<i>/'+L1_WORDS.length+'</i></b><span>重点词 Key words</span></div><div><b>'+kp+'<i>/'+L1_PATS.length+'</i></b><span>句式 Patterns</span></div><div><b>'+vocabSaved().length+'</b><span>我的生词 My words</span></div>'
-    +'<div><b>🔥 '+prStreak()+'</b><span>连续天数 Day streak · 🧊×'+prFreeze()+'</span></div></div></div>'
+    +'<div><b>🔥 '+prStreak()+'</b><span>连续天数 Day streak</span></div></div></div>'
 +'</div>';
   h+='<div class="me-card"><div class="me-k">我现在能…… <span>I can now…</span></div>'+can.map(function(c){return '<div class="me-can'+(c[0]?' ok':'')+'"><span>'+(c[0]?'✓':'')+'</span><div>'+c[1]+'<small>'+c[2]+'</small></div></div>';}).join('')+'</div>';
-  h+='<div class="me-card"><div class="me-k">徽章 <span>Badges · '+(S.badges||[]).length+'/'+BADGES.length+'</span></div><div class="bd-grid">'
+  if(BADGES_ON)h+='<div class="me-card"><div class="me-k">徽章 <span>Badges · '+(S.badges||[]).length+'/'+BADGES.length+'</span></div><div class="bd-grid">'
     +BADGES.map(function(b){var got=(S.badges||[]).indexOf(b[0])>=0;return '<div class="bd'+(got?' got':'')+'"><span>'+b[1]+'</span><b>'+b[2]+'</b><small>'+b[3]+'</small></div>';}).join('')+'</div></div>';
   return h;}
 function toolsHtml(){var row=function(i,cn,en,val,act){return '<button type="button" onclick="'+act+'">'+ico(i,20)+'<span>'+cn+' <i>'+en+'</i></span><em>'+(val||'')+' ›</em></button>';};
@@ -3472,7 +3476,6 @@ function toolsHtml(){var row=function(i,cn,en,val,act){return '<button type="but
     +row('play','发音','Voice',VOICE==='m'?'男声 Male':'女声 Female',"setVoice(VOICE==='m'?'f':'m');showReport()")
     +row('search','点词看意思','Tap a word for its meaning',lookupOn?'开 On':'关 Off','setLookup(!lookupOn);showReport()')
     +row('mail','每日提醒','Daily reminder',S.remT||'20:00','meReminder()')
-    +row('cards','连续保护','Streak freeze','🧊 × '+prFreeze(),"toast('漏一天不断签，每连续 7 天得 1 个。','Miss one day and keep the streak; get 1 for every 7 days in a row.')")
     +row('book','导出学习记录','Export my record (CSV)','','exportLog()')
     +row('cards','备份和恢复进度','Back up & restore','','backupOpen()')
     +row('steps','重新开始','Start over','','resetProgress()')+'</div>';}
@@ -3506,7 +3509,7 @@ function shRec(n){var L=scLine(n);if(!L)return;
     rec.onstop=function(){st.getTracks().forEach(function(t){t.stop();});clearTimeout(cur.to);if(b){b.classList.remove('rec');b.textContent='🎤';}shCur=null;
       var type=rec.mimeType||(chunks[0]&&chunks[0].type)||mt||'audio/mp4',blob=new Blob(chunks,{type:type});
       if(!blob.size){toast('没录到声音，再试一次','No sound was recorded. Try again.');return;}
-      if(shUrls[n])URL.revokeObjectURL(shUrls[n]);shUrls[n]=URL.createObjectURL(blob);shShow(n);logEv('shadow',n);};
+      if(shUrls[n])URL.revokeObjectURL(shUrls[n]);shUrls[n]=URL.createObjectURL(blob);shShow(n);logEv('shadow',n);shAssess(n,blob);};
     rec.start(250);if(b){b.classList.add('rec');b.textContent='⏹';}
     cur.to=setTimeout(function(){if(rec.state!=='inactive')rec.stop();},3000+prStrip(L.zh).length*500);
     var box=document.getElementById('shb-'+n);if(box)box.innerHTML='<div class="sh-live">● 正在录音，说完点 ⏹ <span>Recording — tap ⏹ when done</span></div>';
@@ -3515,6 +3518,50 @@ function shShow(n){var box=document.getElementById('shb-'+n);if(!box)return;
   box.innerHTML='<div class="sh-row"><button type="button" class="sh-p" onclick="scSay('+n+')">🔊 原声 <span>Original</span></button>'
     +'<button type="button" class="sh-p me" onclick="shPlay('+n+')">▶ 我的 <span>Mine</span></button>'
     +'<button type="button" class="sh-p" onclick="shRec('+n+')">🎤 再录 <span>Again</span></button></div>';}
+// ── PRONUNCIATION SCORE (Azure pronunciation assessment via the course server) ──
+// The recording is turned into 16 kHz mono WAV in the browser, sent with the sentence, and scored per character.
+var API_BASE=location.origin==='https://jiahangwu2024.github.io'?'https://participateinchinesesocialmedia-3.onrender.com':'.';
+var shAssessOff=false,shCtx=null;
+function shToWav(blob){
+  shCtx=shCtx||new (window.AudioContext||window.webkitAudioContext)();
+  return blob.arrayBuffer().then(function(buf){return new Promise(function(ok,no){shCtx.decodeAudioData(buf,ok,no);});}).then(function(au){
+    var rate=16000,len=Math.max(1,Math.ceil(au.duration*rate)),off=new OfflineAudioContext(1,len,rate),src=off.createBufferSource();
+    src.buffer=au;src.connect(off.destination);src.start();return off.startRendering();
+  }).then(function(r){var d=r.getChannelData(0),n=d.length,out=new DataView(new ArrayBuffer(44+n*2));
+    function str(o,t){for(var i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i));}
+    str(0,'RIFF');out.setUint32(4,36+n*2,true);str(8,'WAVE');str(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
+    out.setUint32(24,16000,true);out.setUint32(28,32000,true);out.setUint16(32,2,true);out.setUint16(34,16,true);str(36,'data');out.setUint32(40,n*2,true);
+    for(var i=0;i<n;i++){var v=Math.max(-1,Math.min(1,d[i]));out.setInt16(44+i*2,v<0?v*0x8000:v*0x7FFF,true);}
+    return new Blob([out],{type:'audio/wav'});});}
+function shAssess(n,blob){var L=scLine(n),box=document.getElementById('shb-'+n);if(!L||!box||shAssessOff||!window.OfflineAudioContext)return;
+  var wait=document.createElement('div');wait.className='sh-wait';wait.innerHTML='奥莉在听你的发音… <span>Scoring…</span>';box.appendChild(wait);
+  shToWav(blob).then(function(wav){
+    if(wav.size>16000*2*30)throw new Error('long');
+    return fetch(API_BASE+'/api/assess',{method:'POST',headers:{'Content-Type':'audio/wav','X-Ref-Text':encodeURIComponent(L.zh)},body:wav});
+  }).then(function(r){
+    if(r.status===503||r.status===404||r.status===405){shAssessOff=true;wait.remove();return;}   // scoring not set up on this server: keep plain record/playback
+    return r.json().catch(function(){return {};}).then(function(j){wait.remove();
+      if(!r.ok){shScoreMsg(box,j.message||'打分失败，再试一次 · Scoring failed, try again');return;}
+      if(!j.ok||j.pron==null){shScoreMsg(box,'没听清楚，靠近手机再读一遍 · Couldn\u0027t hear you clearly. Move closer and try again.');return;}
+      shScore(n,box,j);});
+  }).catch(function(e){wait.remove();shScoreMsg(box,e&&e.message==='long'?'录音太长了，读一句就好 · Too long: read just this line':'打分失败，再试一次 · Scoring failed, try again');});}
+function shScoreMsg(box,t){var d=document.createElement('div');d.className='sh-sc-msg';d.textContent=t;box.appendChild(d);}
+function shTier(s){return s==null?'':s>=85?'good':s>=65?'ok':'bad';}
+function shScore(n,box,j){
+  var best=(S.shBest=S.shBest||{}),prev=best[n];if(prev==null||j.pron>prev){best[n]=j.pron;save();}
+  logEv('assess',n+':'+j.pron);
+  var chars=(j.words||[]).map(function(w){var cls=w.e==='Omission'?'miss':w.e==='Insertion'?'extra':shTier(w.s);
+      return '<button type="button" class="sh-ch '+cls+'" onclick="speak('+JSON.stringify(w.w).replace(/"/g,'&quot;')+')" title="'+(w.s==null?'':w.s+' 分')+'">'+esc(w.w)+'</button>';}).join('');
+  var weak=(j.words||[]).filter(function(w){return w.e!=='Insertion'&&(w.e==='Omission'||(w.s!=null&&w.s<65));}).slice(0,3);
+  var tip=weak.length?'<div class="sh-tip">多练练：'+weak.map(function(w){return '「'+esc(w.w)+'」'+(w.e==='Omission'?'(漏读)':'');}).join('')+'<span>点字可以听标准发音 · Tap a word to hear it</span></div>'
+    :'<div class="sh-tip good">每个字都读得不错！<span>Every word sounds good!</span></div>';
+  var bar=function(cn,en,v){return '<div class="sh-m"><span>'+cn+' <i>'+en+'</i></span><b>'+(v==null?'–':v)+'</b><em><i class="'+shTier(v)+'" style="width:'+(v||0)+'%"></i></em></div>';};
+  var d=document.createElement('div');d.className='sh-score';
+  d.innerHTML='<div class="sh-big '+shTier(j.pron)+'"><b>'+j.pron+'</b><span>发音分<br><i>Score</i></span>'+(prev!=null&&j.pron>prev?'<em>↑ 比上次高 Better!</em>':'')+'</div>'
+    +'<div class="sh-ms">'+bar('准确','Accuracy',j.accuracy)+bar('流利','Fluency',j.fluency)+bar('完整','Completeness',j.completeness)+'</div>'
+    +'<div class="sh-chars">'+chars+'</div>'+tip;
+  box.appendChild(d);
+  if(typeof fxJudge==='function'&&j.pron>=85)fxJudge(true);}
 function shPlay(n){if(!shUrls[n])return;try{if(audCur)audCur.pause();if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}var a=new Audio();a.preload='auto';a.src=shUrls[n];a.volume=1;audCur=a;var p=a.play();if(p&&p.catch)p.catch(function(){toast('播放不了，请检查手机是否静音','Can\u0027t play. Please check whether your phone is on silent.');});}
 
 
@@ -3708,7 +3755,8 @@ function taskDoneWatch(){var id=(document.querySelector('.screen.on')||{}).id,i=
   var f=flatTasks(),m=f[i],t=PATH[m[0]].tasks[m[1]],d=!!t.done(),nx=document.querySelector('#tasknav .tn-next');
   if(nx)nx.classList.toggle('tn-ready',d);
   if(d&&!tdShow.done){tdShow.done=true;var n=f[i+1],nm=n?PATH[n[0]].tasks[n[1]]:null;
-    setTimeout(function(){guideSay('happy','这一步完成了！点右下角「下一个'+(nm?'：'+nm.n:'')+'」继续。','This step is done! Tap “Next'+(nm?': '+nm.en:'')+'” at the bottom right.',7000);},900);
+    var sdn=0;try{sdn=+localStorage.getItem('navcsm-stepdone')||0;localStorage.setItem('navcsm-stepdone',sdn+1);}catch(e){}
+    if(sdn<2)setTimeout(function(){guideSay('happy','这一步完成了！点右下角「下一个'+(nm?'：'+nm.n:'')+'」继续。','This step is done! Tap “Next'+(nm?': '+nm.en:'')+'” at the bottom right.',7000);},900);
     var m2=document.querySelector('#'+id+' > .task-head');if(m2)renderTaskHead(id,m);}}
 function taskStep(d){var id=(document.querySelector('.screen.on')||{}).id,i=curTaskIdx(id),f=flatTasks(),j=i+d;
   dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];
@@ -3774,8 +3822,10 @@ function olGuideScarf(){var id=(document.querySelector('.screen.on')||{}).id,t=(
   olScarf(document.getElementById('guide-av'),olGold()?'sc-gold':(t?OL_SC[t[0]]:''));}
 function olPeek(root){(root||document).querySelectorAll('.screen.on .ol-peek:not(.up)').forEach(function(p,i){setTimeout(function(){p.classList.add('up');var d=p.querySelector('.dg');if(d)setTimeout(function(){ollieAct(d,Math.random()<.5?'look':'tilt',1800);},700);},500+i*400);});}
 var olPeekSeed=Math.floor(Math.random()*20),olPeekDog=('0'+(olPeekSeed+1)).slice(-2);function olPeekSrc(){return './dog-variants/'+(olPeekDog==='08'?'dog-08-clean.webp':('dog-'+olPeekDog+'.webp'));}
-function olPeekHtml(){return '<span class="ol-peek up" aria-hidden="true"><img class="dog-variant" src="'+olPeekSrc()+'" alt=""></span>'; }
-function olPeekButtonHtml(){return '<button type="button" class="ol-peek ol-peek-btn up" onclick="playPeekDog(this)" aria-label="和奥莉玩一下 Play with Ollie"><img class="dog-variant" src="'+olPeekSrc()+'" alt=""></button>'; }
+// Peeking dogs on cards are switched off to keep pages calm; Ollie in the corner stays.
+var OL_PEEK_ON=false;
+function olPeekHtml(){if(!OL_PEEK_ON)return '';return '<span class="ol-peek up" aria-hidden="true"><img class="dog-variant" src="'+olPeekSrc()+'" alt=""></span>'; }
+function olPeekButtonHtml(){if(!OL_PEEK_ON)return '';return '<button type="button" class="ol-peek ol-peek-btn up" onclick="playPeekDog(this)" aria-label="和奥莉玩一下 Play with Ollie"><img class="dog-variant" src="'+olPeekSrc()+'" alt=""></button>'; }
 function playPeekDog(btn){if(!btn||btn.classList.contains('play'))return;btn.classList.remove('play');void btn.offsetWidth;btn.classList.add('play');clearTimeout(btn._peekTimer);btn._peekTimer=setTimeout(function(){btn.classList.remove('play');},1150)}
 // idle → 打盹 (night: sooner)
 var olIdleT=null,olAsleep=false;

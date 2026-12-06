@@ -1,5 +1,6 @@
 """Serve the existing course from the repository root and relay voice requests."""
 import argparse
+import base64
 from datetime import datetime, timedelta, timezone
 from functools import partial
 from hmac import compare_digest
@@ -12,7 +13,7 @@ import re
 import threading
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from urllib.request import Request, urlopen
 from xml.sax.saxutils import escape
 
@@ -39,7 +40,10 @@ LIMITS = {
     # endpoint: (requests per client per window, window seconds, env var for the daily cap, default daily cap)
     "/api/pronounce": (40, 60, "PRONOUNCE_DAILY_CAP", 3000),
     "/api/voice": (6, 3600, "VOICE_DAILY_CAP", 200),
+    "/api/assess": (20, 60, "ASSESS_DAILY_CAP", 1500),
 }
+CORS_PATHS = {"/api/voice": {"content-type"}, "/api/assess": {"content-type", "x-ref-text"}}
+MAX_WAV = 16000 * 2 * 30 + 44   # 30 s of 16 kHz 16-bit mono
 
 
 class Limiter:
@@ -157,6 +161,52 @@ def azure_audio(text, voice, region, key):
         return response.read()
 
 
+def azure_assess(wav, reference, region, key):
+    """Azure Speech pronunciation assessment (REST, short audio). Returns a compact score dict."""
+    config = base64.b64encode(json.dumps({
+        "ReferenceText": reference, "GradingSystem": "HundredMark",
+        "Granularity": "Phoneme", "Dimension": "Comprehensive", "EnableMiscue": True,
+    }, ensure_ascii=False).encode()).decode()
+    request = Request(
+        f"https://{region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1"
+        "?language=zh-CN&format=detailed",
+        data=wav, headers={
+            "Ocp-Apim-Subscription-Key": key,
+            "Content-Type": "audio/wav; codecs=audio/pcm; samplerate=16000",
+            "Accept": "application/json",
+            "Pronunciation-Assessment": config,
+        })
+    with urlopen(request, timeout=20) as response:
+        result = json.load(response)
+    return compact_assessment(result)
+
+
+def compact_assessment(result):
+    best = (result.get("NBest") or [{}])[0]
+    pa = best.get("PronunciationAssessment") or best   # field layout differs between API versions
+
+    def score(obj, name):
+        value = (obj.get("PronunciationAssessment") or obj).get(name)
+        return round(value) if isinstance(value, (int, float)) else None
+
+    words = []
+    for word in best.get("Words") or []:
+        wpa = word.get("PronunciationAssessment") or word
+        words.append({
+            "w": word.get("Word", ""),
+            "s": score(word, "AccuracyScore"),
+            "e": wpa.get("ErrorType", "None"),
+            "p": [{"p": ph.get("Phoneme", ""), "s": score(ph, "AccuracyScore")} for ph in word.get("Phonemes") or []],
+        })
+    return {
+        "ok": result.get("RecognitionStatus") == "Success",
+        "heard": best.get("Display") or result.get("DisplayText", ""),
+        "pron": score(pa, "PronScore"), "accuracy": score(pa, "AccuracyScore"),
+        "fluency": score(pa, "FluencyScore"), "completeness": score(pa, "CompletenessScore"),
+        "words": words,
+    }
+
+
 class CourseHandler(SimpleHTTPRequestHandler):
     def public_path(self):
         path = Path(self.translate_path(self.path)).resolve()
@@ -233,18 +283,18 @@ class CourseHandler(SimpleHTTPRequestHandler):
         return True
 
     def end_headers(self):
-        if self.path == "/api/voice":
+        if self.path in CORS_PATHS:
             self.send_header("Vary", "Origin")
             if self.headers.get("Origin") == GITHUB_PAGES_ORIGIN:
                 self.send_header("Access-Control-Allow-Origin", GITHUB_PAGES_ORIGIN)
                 if self.command == "OPTIONS":
                     self.send_header("Vary", "Access-Control-Request-Method, Access-Control-Request-Headers")
                     self.send_header("Access-Control-Allow-Methods", "POST")
-                    self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                    self.send_header("Access-Control-Allow-Headers", ", ".join(sorted(CORS_PATHS[self.path])))
         super().end_headers()
 
     def do_OPTIONS(self):
-        if self.path != "/api/voice" or self.headers.get("Origin") != GITHUB_PAGES_ORIGIN:
+        if self.path not in CORS_PATHS or self.headers.get("Origin") != GITHUB_PAGES_ORIGIN:
             return self.problem(403, "Origin not allowed.")
         method = self.headers.get("Access-Control-Request-Method")
         headers = {
@@ -252,17 +302,17 @@ class CourseHandler(SimpleHTTPRequestHandler):
             for name in self.headers.get("Access-Control-Request-Headers", "").split(",")
             if name.strip()
         }
-        if method != "POST" or not headers <= {"content-type"}:
+        if method != "POST" or not headers <= CORS_PATHS[self.path]:
             return self.problem(403, "Request not allowed.")
         self.send_response(204)
         self.end_headers()
 
     def do_POST(self):
-        routes = {"/api/voice": self.voice, "/api/pronounce": self.pronounce}
+        routes = {"/api/voice": self.voice, "/api/pronounce": self.pronounce, "/api/assess": None}
         if self.path not in routes:
             return self.problem(404, "Endpoint unavailable.")
         supplied_origin = self.headers.get("Origin", "")
-        from_github = self.path == "/api/voice" and supplied_origin == GITHUB_PAGES_ORIGIN
+        from_github = self.path in CORS_PATHS and supplied_origin == GITHUB_PAGES_ORIGIN
         try:
             origin = urlsplit(supplied_origin)
             same_site = origin.scheme in {"http", "https"} and origin.netloc == self.headers.get("Host")
@@ -270,6 +320,12 @@ class CourseHandler(SimpleHTTPRequestHandler):
             same_site = False
         if not from_github and not same_site:
             return self.problem(403, "Open the feature from the course site.")
+        if self.path == "/api/assess":
+            try:
+                return self.assess()
+            except (URLError, TimeoutError) as error:
+                self.log_error("Assessment provider failed (%s)", getattr(error, "code", type(error).__name__))
+                return self.problem(502, "打分服务暂时不可用。 · Scoring is unavailable right now.")
         if self.headers.get_content_type() != "application/json":
             return self.problem(415, "Expected JSON.")
         try:
@@ -311,6 +367,35 @@ class CourseHandler(SimpleHTTPRequestHandler):
         except ValueError:
             return self.problem(502, "Gemini 未返回有效会话。 · Gemini did not return a valid session.")
         self.reply(200, json.dumps(session).encode(), "application/json")
+
+    def assess(self):
+        """Body: 16 kHz mono 16-bit WAV. Header X-Ref-Text: the sentence, URI-encoded."""
+        if self.headers.get_content_type() != "audio/wav":
+            return self.problem(415, "Expected audio/wav.")
+        try:
+            reference = unquote(self.headers.get("X-Ref-Text", ""), errors="strict").strip()
+        except UnicodeDecodeError:
+            reference = ""
+        if (not 0 < len(reference) <= 120 or not re.search(r"[\u3400-\u9fff]", reference)
+                or re.search(r"[\x00-\x1f\ud800-\udfff]", reference)):
+            return self.problem(400, "Invalid reference text.")
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            size = 0
+        if not 1000 < size <= MAX_WAV:
+            return self.problem(413, "录音太长或太短。 · Recording is too long or too short.")
+        wav = self.rfile.read(size)
+        if len(wav) != size or wav[:4] != b"RIFF" or wav[8:12] != b"WAVE":
+            return self.problem(400, "Invalid audio.")
+        key = os.environ.get("SPEECH_KEY", "")
+        region = os.environ.get("SPEECH_REGION", "")
+        if not key or not re.fullmatch(r"[a-z0-9]+", region):
+            return self.problem(503, "Pronunciation scoring is not configured.")
+        if self.limited("/api/assess"):
+            return None
+        self.reply(200, json.dumps(azure_assess(wav, reference, region, key), ensure_ascii=False).encode(),
+                   "application/json")
 
     def pronounce(self, data):
         text, voice = data.get("text"), data.get("voice")
