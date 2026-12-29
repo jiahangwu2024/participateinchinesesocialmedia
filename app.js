@@ -38,11 +38,11 @@ function qRender(elId,items,p,notes,pickFn,noteFn,idp,tail){
     if(pk!=null){var ok=!!q.opts[pk][2];h+='<div class="cc-fb">'+(ok?'':'正确答案已标出。 ')+esc(q.fb[0])+'<span class="en-x">'+(ok?'':'The right answer is marked. ')+esc(q.fb[1])+'</span></div>';}
     return h+'</div>';}).join('')+tail;}
 // Unit project copy refers to Lessons 1–3; unlock tracking remains unchanged.
-function vidFin(n){if(n===COURSE)return !!S.l1Done;var c=S.cv&&S.cv[n];return !!(c&&c.l1Done);}
+function vidFin(n){return courseStats(n).every(Boolean);}
 function unitCount(){var k=0;[1,2,3].forEach(function(n){if((n===1||COURSES[n])&&vidFin(n))k++;});return k;}
 function unitReady(){return unitCount()>=3;}
-function likesNext(){if(unitReady()){tJump('cmp');return;}backToHub();
-  setTimeout(function(){guideSay('happy','这条视频学完了！学完三个精讲视频的 Lesson 1–3，就能做单元任务：发你自己的挑战视频（已完成 '+unitCount()+' / 3）。','This video is done! Finish Lessons 1–3 of all three videos to open the unit project: post your own challenge video ('+unitCount()+' / 3 done).',9000);},600);}
+function likesNext(){if(unitReady()){openUnitProject();return;}goChallengeVideos();
+}
 // ══ CREATOR'S CHOICES (Lesson 2) — based on the pilot analysis of V01–V03 ══
 // Each item: mc (one correct option, feedback) or think (open question, discussed in class).
 var CHOICES={
@@ -114,6 +114,10 @@ function renderChoices(){
   el.innerHTML=ccItems().map(function(q,i){
     var h='<div class="card cc-q" id="ccq-'+i+'"><span class="cc-tag'+(q.type==='think'?' think':'')+'">'+esc(q.tag)+'</span>'
       +'<div class="cc-cn">'+esc(q.cn)+'<span class="en-x">'+esc(q.en)+'</span></div>';
+    if(COURSE===1){
+      var refs=[[11],[57,79],[29],[79],[9],[83],[6]][i]||[];
+      refs.forEach(function(n){var num=SentenceGuide.at(n).idx;h+='<button type="button" class="vs-source" onclick="Study.open('+n+',true)">▶ 回听第 '+num+' 句 <span class="en-x">Replay line '+num+'</span></button>';});
+    }
     if(q.hint)h+='<div class="cc-hint">'+esc(q.hint[0])+'<span class="en-x">'+esc(q.hint[1])+'</span></div>';
     if(q.type==='think'){
       h+='<div class="cc-hint">没有标准答案，课上一起讨论。可以先写下你的想法。<span class="en-x">There is no single answer; we will discuss it in class. Jot down your thoughts first.</span></div>'
@@ -151,14 +155,8 @@ function planLeft(){var e=document.getElementById('pl-left');if(!e)return;var P=
   e.textContent=m.length?('还要填：第 '+m.join('、')+' 题 · Still to do: '+m.join(', ')):'';}
 
 // ══ AUDIENCE CHECK (Lesson 4) ══
-function goAud(){document.getElementById('lvbadge').textContent='评论 Comment';var P=S.plan||{},A=S.aud||{};
-  document.getElementById('aud-plan').innerHTML='<div class="pl-q">发帖前，你希望观众…… <span class="en-x">Before posting, you hoped…</span></div>'
-    +'<div class="pl-h" style="font-size:14px;color:#2B231D">'+(P.aud?esc(P.aud):'（你在「规划我的挑战」里还没写。 You didn’t write this in “Plan my challenge”.）')+'</div>';
-  document.getElementById('aud-real').value=A.real||'';audMark();show('s-aud');}
-function audSave(){var A=S.aud||{};A.real=document.getElementById('aud-real').value;S.aud=A;save();}
-function audFix(v){var A=S.aud||{};A.fix=v;S.aud=A;save();audMark();}
-function audMark(){var f=(S.aud||{}).fix;document.querySelectorAll('#aud-fix .pl-opt').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===f);});}
-function audDone(){var A=S.aud||{};return !!(A.fix&&(A.real||'').trim());}
+function goAud(){document.getElementById('lvbadge').textContent='评论 Comment';MyWork.audience();show('s-aud');}
+function audDone(){return MyWork.done();}
 
 // ── CONFIG — replace video URL here ─────────────────────────
 var VIDEO_URL = 'https://xhslink.cn/o/65T2WFSXcZ7'; // the app's own share link (works on phones and computers)
@@ -176,7 +174,7 @@ var S={fans:0,unlocked:[1],qIdx:0,qScore:0,qAns:false,qDraft:[],
 
 // ── SAVE / LOAD PROGRESS (this browser only) ──────────────────
 var SAVE_KEY='navcsm-progress-v1';
-var SAVE_FIELDS=['cmpPick','cmpNote','ccPick','ccNote','plan','aud','cv','course','book','prStyle','prNew','goalXP','vid','day','hist','goalDay','recapWeek','learnedW','mist','shBest','f0ref','wk','ch','wallSeen','myWords','badges','newBadge','freeze','prBest','log','remT','rdPage','rdDone','rdAuto','visit','prRounds','games','gamesDone','scriptSeen','cardsDone','cardKnown','srs','prDay','prStreak','xp','stageVer','qPick','qIdx','qDraft','pg','stageMatch','modePicks','modeVer','whyPicks','formDone','fans','unlocked','qScore','qResults','quizDone','videoSeen','watchStep','vocabSaved','qStreak','postIntroSeen','postDone','post','peerDone','stageCorrect','dmScores','dmDone','dmWrong','dmWrongItems','checkedItems','commentFansGiven','postFansGiven','comment','commentChecked','commentImg','langResult','likeGuess','reply','replyTo','replyResult','l1Done','l2Done','name'];
+var SAVE_FIELDS=['cardRound','practiceMapped','selfCheck','projectActive','quiet','lineMarks','lineNotes','listenProgress','listenSources','readAlong','cmpPick','cmpNote','ccPick','ccNote','plan','aud','cv','course','book','prStyle','prNew','goalXP','vid','day','hist','goalDay','recapWeek','learnedW','mist','shBest','f0ref','wk','ch','wallSeen','myWords','badges','newBadge','freeze','prBest','log','remT','rdPage','rdDone','rdAuto','visit','prRounds','games','gamesDone','scriptSeen','cardsDone','cardKnown','srs','prDay','prStreak','xp','stageVer','qPick','qIdx','qDraft','pg','stageMatch','modePicks','modeVer','whyPicks','formDone','fans','unlocked','qScore','qResults','quizDone','videoSeen','watchStep','vocabSaved','qStreak','postIntroSeen','postDone','post','peerDone','stageCorrect','dmScores','dmDone','dmWrong','dmWrongItems','checkedItems','commentFansGiven','postFansGiven','comment','commentChecked','commentImg','langResult','likeGuess','reply','replyTo','replyResult','l1Done','l2Done','name'];
 function save(){
   if(typeof goalCheck==='function')goalCheck();
   try{var o={};SAVE_FIELDS.forEach(function(k){o[k]=S[k];});localStorage.setItem(SAVE_KEY,JSON.stringify(o));}catch(e){}
@@ -436,7 +434,7 @@ function toggleWhyEn(force){var sc=document.getElementById('s-likes');var on=for
   sc.classList.toggle('full-en',on);var b=document.getElementById('why-en-btn');b.textContent=on?'🌐 Hide English':'🌐 Show full English';b.setAttribute('aria-pressed',on?'true':'false');}
 function renderWhy(){
   document.getElementById('why-opts').innerHTML=WHY_OPTS.map(function(o,i){
-    var on=whyDone||whyPick[i];
+    var on=!!whyPick[i];
     return '<button type="button" class="why-opt'+(on?' on':'')+(whyDone?' done dis':'')+'" aria-pressed="'+(on?'true':'false')+'" onclick="toggleWhy('+i+')">'
       +'<span class="why-box" aria-hidden="true">'+(on?'✓':'')+'</span><span><span class="why-cn">'+o.cn+'</span><span class="why-en">'+o.en+'</span></span>'
       +(whyDone?'<span class="why-tag'+(o.luck?' luck':'')+'">'+(o.luck?'运气 luck':'可以学 learnable')+'</span>':'')+'</button>';
@@ -548,7 +546,7 @@ function goPost(){
   ['title','greet','hook','setup','make','test','result','q','tags','ctext'].forEach(function(k){var e=document.getElementById('pf-'+k);if(!e)return;document.getElementById('pf-'+k).value=P[k]||'';});
   document.getElementById('emoji-bar-post').innerHTML=emojiBarHtml('post');
   document.getElementById('tag-sugg').innerHTML=TAG_SUGG.map(function(t){return '<button type="button" class="tag-chip" onclick="addTag(\''+t+'\')">'+t+'</button>';}).join('');
-  setPostFmt(P.fmt,true);postInput(true);
+  setPostFmt(P.fmt,true);postInput(true);MyWork.plan();
   document.getElementById('post-result').style.display='none';
   show('s-post');
 }
@@ -589,7 +587,7 @@ function checkPost(){
   if(P.q&&!/[？?吗呢吧]/.test(P.q))out.push({lv:'tip',cn:'互动问题最好是一个真正的问句（用「？」「吗」「呢」），别人才知道要回答。',en:'The interactive question should be a real question (use “？”, “吗” or “呢”), so others know to answer.'});
   var text=[P.title,P.greet,P.hook,P.setup,P.make,P.test,P.result,P.q].join('\n');
   langCheck(text,{minHan:30,noun:'视频笔记'}).forEach(function(r){if(!/长度合适|用中文写作/.test(r.cn))out.push(r);});
-  P.checked=out;save();
+  P.checked=out;MyWork.check(!miss.length);save();
   document.getElementById('post-check').innerHTML=out.map(function(r){return '<div class="lc-item lc-'+r.lv+'"><span class="lc-mark" aria-hidden="true">'+LV_MARK[r.lv]+'</span><div class="lc-body" data-en="'+escAttr(r.en)+'">'+esc(r.cn)+'</div></div>';}).join('');
   renderNotePreview();renderPublish();
   document.getElementById('post-result').style.display='block';
@@ -624,10 +622,11 @@ function renderPublish(){
    +(PADLET_URL?'<a class="pbtn doc-link" href="'+escAttr(PADLET_URL)+'" target="_blank" rel="noopener">打开班级墙 Open the class wall</a>'
      :'<div class="f-empty">老师还没有设置班级墙链接。 The teacher has not added the class wall link yet.</div>')
    +'<label class="confirm-row"><input type="checkbox" id="post-done-chk" '+(S.postDone?'checked':'')+' onchange="markPosted(this.checked)"> 我已经发到班级墙了 I have posted it on the class wall</label>'
-   +'<button type="button" class="pbtn" id="post-next" style="margin-top:12px;'+(S.postDone?'':'display:none')+'" onclick="backToHub()">下一步：Lesson 4 评论 Next: Lesson 4 Comment →</button>';
+   +'<button type="button" class="pbtn" id="post-next" style="margin-top:12px;'+(S.postDone?'':'display:none')+'" onclick="tJump(\'write\')">下一步 · 写评论和回复 Comment &amp; reply →</button>';
   el.innerHTML=h;
 }
 function markPosted(v){
+  if(v)MyWork.capture();
   S.postDone=!!v;var nb=document.getElementById('post-next');if(nb)nb.style.display=S.postDone?'':'none';if(S.postDone){unlock(3);if(!S.postFansGiven){S.postFansGiven=true;addFans(50);}feedbackBar(true,'发布成功！','Posted!',50);}save();renderHub();
   if(S.postDone){fxJudge(true);guideSay('happy','发布成功！接下来写评论，也评论一下同学吧。','Posted! Next, write comments, and comment on your classmates too.',8000);}
 }
@@ -638,7 +637,7 @@ function goPeer(){
   document.getElementById('peer-box').innerHTML=(PADLET_URL?'<a class="pbtn doc-link" href="'+escAttr(PADLET_URL)+'" target="_blank" rel="noopener">打开班级墙 Open the class wall</a>'
      :'<div class="f-empty">老师还没有设置班级墙链接。 The teacher has not added the class wall link yet.</div>')
     +'<label class="confirm-row"><input type="checkbox" '+(S.peerDone?'checked':'')+' onchange="peerCheck(this.checked)"> 我已经评论了两位同学，也回复了一条评论 I commented on two classmates and replied to one comment</label>'
-    +'<button type="button" class="pbtn" id="peer-next" style="margin-top:12px;'+(S.peerDone?'':'display:none')+'" onclick="showWriteSummary()">查看完成总结 See the summary →</button>';
+    +'<button type="button" class="pbtn" id="peer-next" style="margin-top:12px;'+(S.peerDone?'':'display:none')+'" onclick="goAud()">下一步 · 对照观众 <span class="en-x">Audience check</span> →</button>';
   show('s-peer');
 }
 
@@ -875,15 +874,15 @@ function renderLangCheck(res){
 var PATH=[
   {lv:0,t:'Lesson 1 · 语言基础',en:'Language basics',tasks:[
     {k:'watch',n:'看视频',en:'Watch',ic:'play',done:function(){return !!S.videoSeen;},go:function(){goWatch();}},
-    {k:'script',n:'边读边学',en:'Read & learn',ic:'book',done:function(){return !!S.scriptSeen;},go:function(){goScript();}},
-    {k:'cards',n:'单词练习',en:'Word practice',ic:'cards',done:function(){return !!(S.cardsDone||(COURSE===1?S.prRounds:S.cardRound));},go:function(){prDeck=COURSE===1?'tyler':'core'+COURSE;S.book=prDeck;goCards();}},
+    {k:'script',n:'边听边读',en:'Listen & read',ic:'book',done:function(){return !!S.scriptSeen;},go:function(){goScript();}},
+    {k:'cards',n:'单词练习',en:'Word practice',ic:'cards',done:function(){return !!(S.cardsDone||S.cardRound);},go:function(){prDeck=COURSE===1?'tyler':'core'+COURSE;S.book=prDeck;goCards();}},
     {k:'games',n:'词汇游戏',en:'Word games',ic:'tiles',done:function(){return !!S.gamesDone;},go:function(){goGames();}}]},
   {lv:1,t:'Lesson 2 · 理解',en:'Understand',tasks:[
     {k:'quiz',n:'理解题',en:'Comprehension',ic:'question',needVideo:1,done:function(){return quizAllAnswered();},go:function(){tJump('quiz');}},
     {k:'stage',n:'视频结构',en:'Video structure',ic:'steps',needVideo:1,done:function(){return stagingDone();},go:function(){tJump('staging');}},
   {k:'modes',n:'它是怎么出现的',en:'How does it appear?',ic:'film',needVideo:1,done:function(){return modesDone();},go:function(){tJump('modes');}},
     {k:'choices',n:'看博主的选择',en:'The creator’s choices',ic:'search',needVideo:1,done:function(){return ccDone();},go:function(){tJump('choices');}}]},
-  {lv:3,t:'Lesson 3 · 看评论',en:'Read comments',desc:['先选择同一主题的评论，再分析哪条评论最火、为什么','First group comments by topic, then identify the most popular comment and explain why'],tasks:[
+  {lv:3,t:'Lesson 3 · 看评论',en:'Read comments',desc:['先选择同一主题的评论，再分析高赞评论受欢迎的原因','First group comments by topic, then explain what might make a comment popular'],tasks:[
     {k:'read',n:'选择同一主题的评论',en:'Select comments on the same topic',ic:'bubbles',done:function(){return !!(S.dmDone&&S.dmDone[0]&&S.dmDone[1]&&S.dmDone[2]);},go:function(){var d=S.dmDone||[];for(var i=0;i<3;i++){if(!d[i]){tJump('dm'+i);return;}}tJump('dm0');}},
     {k:'likes',n:'看这条评论为什么最火',en:'Why is this comment the most popular?',ic:'search',done:function(){return !!S.likeGuess;},go:function(){tJump('likes');}}]},
 ];
@@ -892,7 +891,7 @@ var UNIT_LV={lv:2,unit:1,t:'单元任务 · 发帖和评论',en:'Unit project: p
     {k:'anat',n:'认识视频笔记',en:'Anatomy of a note',ic:'search',done:function(){return !!S.postIntroSeen;},go:function(){tJump('postintro');}},
     {k:'plan',n:'规划我的挑战',en:'Plan my challenge',ic:'steps',done:function(){return planDone();},go:function(){tJump('plan');}},
     {k:'post',n:'发一条笔记',en:'Write & share',ic:'pen',done:function(){return !!S.postDone;},go:function(){tJump('post');}},
-    {k:'write',n:'写评论、回复',en:'Comment & reply',ic:'reply',done:function(){return !!(S.formDone||(S.commentChecked&&S.reply));},go:function(){tJump('write');if(false)tJump('reply');}},
+    {k:'write',n:'写评论、回复',en:'Comment & reply',ic:'reply',done:function(){return !!(S.formDone||(S.commentChecked&&S.reply));},go:function(){tJump('write');}},
     {k:'peer',n:'给同学评论',en:'Classmates',ic:'people',done:function(){return !!S.peerDone;},go:function(){tJump('peer');}},
     {k:'aud',n:'对照观众',en:'Audience check',ic:'bubbles',done:function(){return audDone();},go:function(){tJump('aud');}}]};
 var UNIT_MODE=false,SOON_L3={lv:3,soon:1,t:'Lesson 3 · 看评论',en:'Read comments',desc:['这条视频的评论练习即将推出','Comment practice for this video is coming soon'],tasks:[]};
@@ -900,13 +899,13 @@ function coursePath(n){return n===1?PATH_FULL.slice():PATH_FULL.slice(0,2).conca
 function enterUnit(){if(UNIT_MODE)return;if(COURSE!==1)switchCourse(1);UNIT_MODE=true;PATH=[UNIT_LV];pathDoneSnapshot=null;}
 function exitUnit(){if(!UNIT_MODE)return;UNIT_MODE=false;PATH=coursePath(COURSE);pathDoneSnapshot=null;}
 var UNIT_SCR={'s-cmp':1,'s-postintro':1,'s-plan':1,'s-post':1,'s-write':1,'s-reply':1,'s-peer':1,'s-write-summary':1,'s-aud':1};
-function openUnitProject(){enterUnit();renderHub();show('s-hub');}
+function openUnitProject(){HUB_OPEN.project=true;enterUnit();renderHub();show('s-hub');}
 function unitProgress(){var d=0;UNIT_LV.tasks.forEach(function(t){if(t.done())d++;});return [d,UNIT_LV.tasks.length];}
 var pathDoneSnapshot=null,pathCuePending=null,pathCueTimer=null;
 function pathRewardDog(level){return ['dog-20.webp','dog-14.webp','dog-18.webp','dog-16.webp'][level]||'dog-16.webp';}
 function pathCueData(level,task){
   var next=pathCurrent(),crossed=!next||next[0]>level;
-  if(!next)return {cn:'太棒了，整个单元都完成了！',en:'Amazing, you finished the whole unit!',dog:pathRewardDog(level)};
+  if(!next)return {cn:UNIT_MODE?'单元项目完成了！':'这条视频的任务已完成！',en:UNIT_MODE?'Project complete!':'Video tasks complete!',dog:pathRewardDog(level)};
   var nxt=PATH[next[0]].tasks[next[1]];
   return {cn:(crossed?'这一课完成了！':'完成「'+task.n+'」！')+' 下一步：'+nxt.n,
     en:(crossed?'Lesson complete!':'Finished “'+task.en+'”.')+' Next: '+nxt.en,
@@ -922,7 +921,7 @@ function showPathCue(){
   clearTimeout(pathCueTimer);pathCueTimer=setTimeout(function(){el.classList.remove('in');el.hidden=true;},6200);
 }
 // All tasks can be opened for preview; completion is tracked independently.
-function pathTaskOpen(lv,t){if(lv.unit&&!unitReady())return false;return true;}
+function pathTaskOpen(){return true;}
 function pathCurrent(){for(var a=0;a<PATH.length;a++)for(var b=0;b<PATH[a].tasks.length;b++){var t=PATH[a].tasks[b];if(!t.done()&&pathTaskOpen(PATH[a],t))return [a,b];}return null;}
 
 // ── Line icons in the site's own style (Suzhou garden window, seal, brush, cloud) ──
@@ -956,8 +955,8 @@ var LV_STY=[{e:'brush',c:'#9F5E25',bg:'#F8ECE1'},{e:'window',c:'#3F666C',bg:'#E8
 try{setTimeout(function(){loadContent();appBadge();},300);}catch(e){}
 function setLvBadge(n){var l=['语言基础 Basics','理解 Understand','发帖 Post','评论 Comment'];var b=document.getElementById('lvbadge');if(b)b.textContent=l[n]||'';}
 var HUB_OPEN={};
-function hubToggle(a){HUB_OPEN[a]=!hubIsOpen(a);renderHub();}
-function hubIsOpen(a){if(UNIT_MODE)return true;if(HUB_OPEN[a]!=null)return HUB_OPEN[a];if(window.matchMedia&&window.matchMedia('(min-width:800px)').matches)return true;var c=pathCurrent();return c?c[0]===a:a===0;}
+function hubToggle(a){HUB_OPEN[UNIT_MODE?'project':a]=!hubIsOpen(a);renderHub();}
+function hubIsOpen(a){if(UNIT_MODE)return HUB_OPEN.project!==false;if(HUB_OPEN[a]!=null)return HUB_OPEN[a];if(window.matchMedia&&window.matchMedia('(min-width:800px)').matches)return true;var c=pathCurrent();return c?c[0]===a:a===0;}
 function renderHub(){
   var cur=pathCurrent(),h='<div class="lv-list">',done=0,total=0,newlyDone=null;
   var doneNow=PATH.map(function(lv){return lv.tasks.map(function(t){return !!t.done();});});
@@ -979,18 +978,17 @@ function renderHub(){
     h+='<div class="lv-card'+(openLv?' open':'')+(cur&&cur[0]===a?' cur':'')+(all?' all':'')+'" style="--c:'+st.c+';--bg:'+st.bg+'">'
       +'<button type="button" class="lv-hd" onclick="hubToggle('+a+')" aria-expanded="'+openLv+'"><span class="lv-emo">'+ico(st.e,24,1.7)+'</span><span class="lv-tt"><small>'+(lv.unit?'UNIT PROJECT':'LESSON '+(a+1))+'</small><b>'+nm+'<i class="dim-en"> '+lv.en+'</i></b></span>'
       +'<span class="lv-cnt">'+(all?'✓ ':'')+ld+'/'+lv.tasks.length+'</span><span class="lv-chev">'+(openLv?'⌃':'⌄')+'</span></button>'
-      +(openLv?(lv.unit&&!TEACHER&&!unitReady()?'<div class="lv-soon" style="margin:0 12px 12px">学完三个精讲视频的 Lesson 1–3 以后解锁。已完成 '+unitCount()+' / 3<span class="en-x"> · Unlocks after Lessons 1–3 of all three videos ('+unitCount()+' / 3 done)</span></div>':'')+'<div class="lv-tasks">'+th+'</div>':'')+'</div>';
+      +(openLv?''
++'<div class="lv-tasks">'+th+'</div>':'')+'</div>';
   });
   document.getElementById('hub-cards').innerHTML=h+'</div>';
-  var hcEl=document.getElementById('hb-course');if(hcEl)hcEl.innerHTML=UNIT_MODE?'<b>单元任务</b>发帖和评论 <span class="en-x">Unit project: post &amp; comment</span>':'<b>精讲视频'+VD_CN[COURSE]+'</b>'+esc(COURSE_T[0]);
+  courseHeader(cur,done);
   var f=document.getElementById('unit-bar-fill');if(f)f.style.width=Math.round(done/total*100)+'%';
+  var scope=UNIT_MODE?'单元项目':'本视频';document.querySelector('.hb-progress-label').textContent=scope+' · '+done+' / '+total;
+  const track=document.querySelector('.hb-bar');track.setAttribute('aria-valuenow',done);track.setAttribute('aria-valuemax',total);track.setAttribute('aria-label',scope+'进度');
   var pn=document.getElementById('unit-prog-n');if(pn)pn.textContent=done+'/'+total;
-  var hc=document.getElementById('hb-cont');
-  if(hc&&UNIT_MODE&&!TEACHER&&!unitReady()){hc.innerHTML='<button type="button" class="hb-cont" onclick="goChallengeVideos()"><small>还没开放 · LOCKED</small><span class="hb-row"><span class="hb-ic">'+ico('lock',28,2)+'</span><span class="hb-tx"><b>先学完三个精讲视频</b><em>已完成 '+unitCount()+' / 3 · Finish Lessons 1–3 of all three videos</em></span></span><span class="hb-go">去学精讲视频 Go to the videos →</span></button>';}
-  else if(hc){if(cur){var t=PATH[cur[0]].tasks[cur[1]],lv=PATH[cur[0]];
-      hc.innerHTML='<div class="hb-cont-wrap"><button type="button" class="hb-cont" onclick="hubContinue()"><small>'+(done?'继续学习 · CONTINUE':'开始学习 · START')+'</small><span class="hb-row"><span class="hb-ic">'+ico(t.ic,28,1.8)+'</span><span class="hb-tx"><b>'+t.n+'</b><em><span class="en-x">'+t.en+' · </span>'+(UNIT_MODE?'单元任务':'Lesson '+(cur[0]+1))+' · '+lv.t.split(' · ')[1].replace(/\s+[A-Za-z].*$/,'')+'</em></span></span><span class="hb-go">'+(done?'继续 Continue':'开始 Start')+' →</span><span class="hb-mini-dog" aria-hidden="true"><img src="./dog-variants/dog-02.webp" alt=""></span></button></div>';}
-    else hc.innerHTML='<button type="button" class="hb-cont" onclick="showReport()"><small>全部完成 · ALL DONE</small><span class="hb-row"><span class="hb-ic">'+ico('check',28,2.4)+'</span><span class="hb-tx"><b>'+(UNIT_MODE?'单元任务完成了！':'这条视频学完了！')+'</b><em>'+(UNIT_MODE?'You finished the unit project!':'You finished this video!')+'</em></span></span><span class="hb-go">看我的进度 See my progress →</span></button>';}
-  var twb=document.getElementById('tw-box');if(twb){var keepPeek=twb.querySelector('.ol-peek');twb.innerHTML=twHtml();var freshPeek=twb.querySelector('.ol-peek');if(keepPeek&&freshPeek)freshPeek.replaceWith(keepPeek);}checkBadges();tabDot();
+  
+checkBadges();tabDot();
   if(typeof goalTile==='function')goalTile();if(typeof recapCheck==='function')recapCheck();
   if(newlyDone){
     var completed=PATH[newlyDone[0]].tasks[newlyDone[1]];
@@ -1004,10 +1002,7 @@ function renderHub(){
   if(pathCuePending&&activeScreen&&activeScreen.id==='s-hub')showPathCue();
 }
 function pathGo(a,b){var lv=PATH[a],t=lv.tasks[b];
-  if(lv.unit&&!TEACHER&&!unitReady()){guideSay('think','先学完三个精讲视频的 Lesson 1–3，单元任务就会打开（已完成 '+unitCount()+' / 3）。','Finish Lessons 1–3 of all three videos first, then the unit project opens ('+unitCount()+' / 3 done).',6000);return;}
-  if(!pathTaskOpen(lv,t)){
-    var prev=lv.tasks[lv.tasks.indexOf(t)-1];
-    guideSay('think','先完成这一关的「'+prev.n+'」，这里就会打开。','Finish "'+prev.en+'" in this level first, then this one opens.',4500);return;}
+  if(!t||!t.go)return;
   setLvBadge(lv.lv);
   t.go();}
 function hubContinue(){var c=pathCurrent();if(c)pathGo(c[0],c[1]);else showReport();}
@@ -1029,12 +1024,9 @@ function renderHome(){var pr=pathProgress(),h='';
 function goHome(){dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];homeStartLabel();show('s-home');}
 // Only one unit open → skip the unit list. Returning learners jump straight into their next task.
 function oneUnit(){return !SHOW_SOON_UNITS&&UNITS.filter(function(u){return u.live;}).length===1;}
-function homeStarted(){return !!(S&&S.visit&&Object.keys(S.visit).length);}
-function homeStart(){introMark();if(!oneUnit()){goUnits();return;}
-  if(homeStarted()){try{openCourse(S.course||1);hubContinue();return;}catch(e){}}
-  goChallengeVideos();}
-function homeStartLabel(){var b=document.getElementById('home-start');if(!b)return;
-  b.innerHTML=homeStarted()?'继续学习 <span class="en-x">Continue</span> →':'开始学习 <span class="en-x">Start learning</span> →';}
+function homeStarted(){return [1,2,3].some(n=>courseActivity(n))||!!S.listenProgress||Object.values(S.readAlong||{}).some(x=>x.listenProgress);}
+function homeStart(){introMark();resumeSite();}
+function homeStartLabel(){renderLanding();}
 function goUnits(){dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];renderHome();show('s-units');}
 function openUnit(n){if(n!==1)return;goChallengeVideos();}
 var toastT=null;
@@ -1048,14 +1040,14 @@ function markVideo(){if(!S.videoSeen){S.videoSeen=true;save();}}
 // 看视频: watch once → guiding questions → watch again → summary. Nothing else is reachable until both viewings are done.
 var watchStep=1;
 function playHubDog(btn){if(btn)ollieAct(btn,'happy',850);}
-function goChallengeVideos(){renderChallengeVideoHub();show('s-video-hub');}
+function goChallengeVideos(){if(currentPage()==='s-units')catalogParent='s-units';else if(currentPage()!=='s-hub')catalogParent='s-home';renderChallengeVideoHub();show('s-video-hub');}
 function openGuidedVideo(){try{openCourse(1);exitUnit();}catch(e){showErr(e);try{if(COURSE!==1){applyCourseData(1);COURSE=1;S.course=1;save();}}catch(e2){showErr(e2);}try{renderHub();}catch(e3){showErr(e3);}show('s-hub');}}
-function openCourse(n){switchCourse(n);exitUnit();renderHub();show('s-hub');}
+function openCourse(n){if(n!==COURSE){pathDoneSnapshot=null;HUB_OPEN={};}switchCourse(n);exitUnit();renderHub();show('s-hub');}
 function showErr(e){try{var m=(e&&(e.message||e.reason&&e.reason.message))||String(e);var b=document.getElementById('err-bar');if(!b){b=document.createElement('div');b.id='err-bar';b.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#7A1F1F;color:#fff;font:12px/1.4 sans-serif;padding:10px 12px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)';b.onclick=function(){b.remove();};document.body.appendChild(b);}
   b.textContent='出错了，请截图发给老师（点这里关闭）：'+m+(e&&e.stack?' | '+String(e.stack).split('\n').slice(0,2).join(' '):'');}catch(x){}}
 window.addEventListener('error',function(ev){showErr(ev.error||ev.message);});
 function goWatch(){
-  document.getElementById('lvbadge').textContent='理解 Understand';
+  setLvBadge(0);
   watchStep=S.videoSeen?3:(S.watchStep||1);
   show('s-l1');renderWatch();
 }
@@ -1083,16 +1075,26 @@ function l1Complete(){return l1Missing().length===0;}
 var NAV_STACK=[],NAV_BACK=false;
 // Back goes UP, not through history: tab pages (学习 / 练习 / 我的) have no back button;
 // every other page goes back to the tab you came from. The phone's back gesture does the same.
-var NAV_NAME={'s-home':'首页','s-units':'学习单元','s-video-hub':'精讲视频','s-hub':'学习','s-prac':'练习','s-report':'我的'};
-var NAV_ROOTS={'s-hub':'学习','s-prac':'练习','s-report':'我的'},NAV_ROOT=(function(){try{return sessionStorage.getItem('navcsm-root')||'s-hub';}catch(e){return 's-hub';}})();
-function navParent(id){if(id==='s-home')return null;if(id==='s-units')return 's-home';if(id==='s-video-hub')return oneUnit()?'s-home':'s-units';if(id==='s-hub'||id==='s-video')return 's-video-hub';if(NAV_ROOTS[id])return id==='s-prac'||id==='s-report'?'s-home':null;return 's-hub';}
-function goRoot(r){if(r==='s-prac')goPrac();else if(r==='s-report')showReport();else if(r==='s-home')goHome();else if(r==='s-units')goUnits();else if(r==='s-video-hub')goChallengeVideos();else backToHub();}
+var NAV_NAME={'s-discover':'发现','s-home':'首页','s-units':'学习单元','s-video-hub':'课程目录','s-hub':'任务列表','s-prac':'练习','s-report':'我的'};
+var NAV_ROOTS={'s-discover':'发现','s-hub':'学习','s-prac':'练习','s-report':'我的'},NAV_ROOT=(function(){try{return sessionStorage.getItem('navcsm-root')||'s-hub';}catch(e){return 's-hub';}})();
+function navParent(id){
+  if(id==='s-home')return null;
+  if(id==='s-video-hub')return catalogParent;
+  if(id==='s-hub')return 's-video-hub';
+  if(id==='s-weekly'||id==='s-chall'||id==='s-video')return discoveryParent;
+  if(id==='s-vocab'||id==='s-paste'||((id==='s-games'||id==='s-cards')&&NAV_ROOT==='s-prac'))return 's-prac';
+  if(NAV_ROOTS[id]||id==='s-units')return 's-home';
+  return 's-hub';
+}
+function goRoot(r){if(r==='s-discover')goDiscover(true);else if(r==='s-prac')goPrac();else if(r==='s-report')showReport();else if(r==='s-home')goHome();else if(r==='s-units')goUnits();else if(r==='s-video-hub')goChallengeVideos();else backToHub();}
 function navUp(){var cur=(document.querySelector('.screen.on')||{}).id,p=navParent(cur);if(p)goRoot(p);}
 function navArm(id){try{if(!NAV_ROOTS[id]&&id!=='s-home'&&!(history.state&&history.state.sub))history.pushState({sub:1},'');}catch(e){}}
 function navSave(){try{var v=curView();if(v)sessionStorage.setItem('navcsm-view',JSON.stringify(v));sessionStorage.setItem('navcsm-root',NAV_ROOT);}catch(e){}}
 function show(id){
   if(UNIT_SCR[id])enterUnit();else if(UNIT_MODE&&(SCR_KEY[id]||id==='s-video'))exitUnit();
+  if(Study&&Study.isOpen())Study.close();
   var prevScr=(document.querySelector('.screen.on')||{}).id;
+  routeChanged(prevScr,id);
   if(prevScr==='s-home'&&id!=='s-home')introMark();
   if(id!=='s-games'&&typeof gmStop==='function')gmStop();
   if(typeof shStop==='function')shStop();
@@ -1102,7 +1104,7 @@ function show(id){
   document.getElementById(id).classList.add('on');if(typeof olGuideScarf==='function'){olGuideScarf();setTimeout(olPeek,50);}setTimeout(enBtnCheck,0);
   if(typeof pgSet==='function'&&pgEls(id).length&&(!NAV_BACK||PG[id]==null))pgSet(id,(S.pg&&S.pg[id])||0);   // resume on the page the learner left
   if(id!=='s-home'&&typeof armHistory==='function')armHistory();
-  if(NAV_ROOTS[id])NAV_ROOT=id;navArm(id);setTimeout(navSave,0);
+  if(id==='s-home'||id==='s-video-hub')NAV_ROOT='s-hub';else if(NAV_ROOTS[id])NAV_ROOT=id;navArm(id);setTimeout(navSave,0);
   var hb=document.getElementById('home-btn'),par=navParent(id);hb.style.visibility=(id==='s-home')?'hidden':'visible';document.querySelector('.topbar').classList.toggle('on-hub',id==='s-hub'||id==='s-home'||id==='s-units');document.querySelector('.topbar').classList.toggle('on-home',id==='s-home');
   var hbl=(typeof L1_SCREENS!=='undefined'&&L1_SCREENS.indexOf(id)>=0)?'← Lesson 2 任务':(typeof POST_SCREENS!=='undefined'&&POST_SCREENS.indexOf(id)>=0)?'← Lesson 3 任务':(typeof L2_SCREENS!=='undefined'&&L2_SCREENS.indexOf(id)>=0)?'← Lesson 4 任务':'返回关卡 Home';
   document.body.classList.toggle('hub-on',id==='s-hub');hbl=NAV_NAME[par]||'学习';hb.querySelector('.hb-lbl').textContent=hbl;setTimeout(function(){if(typeof hbRefresh==='function')hbRefresh();},0);hb.setAttribute('aria-label','返回 '+hbl.replace(/^←\s*/,''));
@@ -1159,7 +1161,9 @@ function showLevelMenu(n){
   else if(n===2){renderPostMenu();show('s-postmenu');}
   else{renderL2Menu();show('s-l2menu');}
 }
-var REENTER={'s-prac':function(){goPrac();},'s-video-hub':function(){goChallengeVideos();},'s-video':function(){if(vdCur){renderVideo();show('s-video');}else goChallengeVideos();},'s-weekly':function(){if(wkCur){renderWeekly();show('s-weekly');}else goWeekly();},'s-chall':function(){goChall();},'s-paste':function(){goPaste();},'s-script':function(){goScript();},'s-cards':function(){goCards();},'s-games':function(){goGames();},'s-l1':function(){goWatch();},'s-staging':function(){goStaging();},'s-staging-summary':function(){showStagingSummary();},'s-modes':function(){goModes();},
+var REENTER={
+  's-plan':goPlan,'s-cmp':goCmp,'s-aud':goAud,'s-choices':goChoices,'s-quiz':startQuiz,
+  's-prac':function(){goPrac();},'s-video-hub':function(){goChallengeVideos();},'s-video':function(){if(vdCur){renderVideo();show('s-video');}else goChallengeVideos();},'s-weekly':function(){if(wkCur){renderWeekly();show('s-weekly');}else goWeekly();},'s-chall':function(){goChall();},'s-paste':function(){goPaste();},'s-script':function(){goScript();},'s-cards':function(){goCards();},'s-games':function(){goGames();},'s-l1':function(){goWatch();},'s-staging':function(){goStaging();},'s-staging-summary':function(){showStagingSummary();},'s-modes':function(){goModes();},
   's-l2':function(){tJump('dm'+(S.dmRound||0));},'s-likes':function(){goLikes();},'s-write':function(){goWriteComment();},
   's-write-summary':function(){showWriteSummary();},'s-reply':function(){goReply();},'s-postintro':function(){goPostIntro();},
   's-post':function(){goPost();},'s-peer':function(){goPeer();},'s-vocab':function(){goVocab();},'s-report':function(){showReport();}};
@@ -1213,7 +1217,9 @@ function hbRefresh(){}
 // and our back button all step through the same list, one view at a time.
 function armHistory(){}
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
-window.addEventListener('popstate',function(){closeVocab();var pp=document.getElementById('pop');if(pp&&!pp.hidden)popHide();var ws=document.getElementById('wb-sheet');if(ws)ws.hidden=true;
+window.addEventListener('popstate',function(){
+  if(Study.isOpen()){Study.back();navArm((document.querySelector('.screen.on')||{}).id);return;}
+  closeVocab();var pp=document.getElementById('pop');if(pp&&!pp.hidden)popHide();var ws=document.getElementById('wb-sheet');if(ws)ws.hidden=true;
   dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];
   var cur=(document.querySelector('.screen.on')||{}).id;if(cur==='s-cards'&&prRound){quitRound();}if(cur==='s-games'&&typeof gm!=='undefined'&&gm){gmQuit();}
   NAV_BACK=true;try{navUp();}finally{NAV_BACK=false;}window.scrollTo(0,0);});
@@ -1243,7 +1249,7 @@ function histPush(){return;if(NAV_BACK||Date.now()<histHold)return;if(histIdx<0)
 // record the first screen as soon as the app is up, so it is the first step back
 function histInit(){if(histIdx>=0)return;histIdx=0;  // reload: come back to the page you were on
   var done=false;try{var v=JSON.parse(sessionStorage.getItem('navcsm-view')||'null');if(v&&v.id&&v.id!=='s-home'&&document.getElementById(v.id)){restoreView(v);done=true;}}catch(e){}
-  if(!done&&introSeen()&&(document.querySelector('.screen.on')||{}).id==='s-home'){try{openCourse(S.course||1);}catch(e){goUnits();}}}
+  if(!done)renderLanding();}
 // first visit: show the intro (home) page; after that, open straight to the current lesson page
 function introSeen(){try{if(localStorage.getItem('navcsm-intro'))return true;}catch(e){}return !!(S&&((S.visit&&Object.keys(S.visit).length)||S.xp));}
 function introMark(){try{localStorage.setItem('navcsm-intro','1');}catch(e){}}
@@ -1251,15 +1257,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 function restoreView(v){NAV_BACK=true;try{var id=v.id,sub=v.sub;
   if(id==='s-video'){var p=sub.split(':'),vv=vidList().filter(function(x){return x.id===p[0];})[0];if(vv){vdCur=vv;vdStep=+p[1]||0;renderVideo();show('s-video');}else backToHub();}
   else if(id==='s-weekly'){var w=WEEKLY.filter(function(x){return x.id===sub;})[0];if(w){wkCur=w;renderWeekly();show('s-weekly');}else goWeekly();}
-  else if(id==='s-hub')backToHub();else if(id==='s-home')goHome();else if(id==='s-units')goUnits();
+  else if(id==='s-discover')goDiscover(true);else if(id==='s-hub'){if(S.projectActive)openUnitProject();else backToHub();}else if(id==='s-home')goHome();else if(id==='s-units')goUnits();
   else if(REENTER[id])REENTER[id]();else show(id);
-  if(id==='s-script'&&sub!=='')rdGo(+sub);
-  else if(id==='s-l1'&&sub!==''&&+sub!==watchStep)watchNext(+sub,true);
+  if(id==='s-l1'&&sub!==''&&+sub!==watchStep)watchNext(+sub,true);
   else if(id==='s-quiz'){var q=+sub;if(S.qPick&&S.qPick[q]!=null){S.qIdx=q;reviewQ();}}
   else if(id==='s-l2'){tJump('dm'+(parseInt(sub,10)||0));if(/d/.test(sub))showDanmuDone();}
   else if(pgEls(id).length&&sub!=='')pgSet(id,+sub);
   }finally{NAV_BACK=false;}}
 function homeBtnClick(){
+  if(Study.isOpen()){Study.back();return;}
   dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];
   var vp=document.getElementById('vpop');if(vp&&!vp.hidden){closeVocab();return;}
   var pp=document.getElementById('pop');if(pp&&!pp.hidden){popHide();return;}
@@ -1283,13 +1289,14 @@ var SCRIPT=[{"n": 1, "sp": "铁蛋", "spe": "Tyler", "zh": "大家好", "en": "H
 var SC_STAGES=[["打招呼", "Greeting", 1, 3], ["动机", "Motivation", 4, 10], ["挑战设定", "Challenge set-up", 11, 12], ["准备", "Preparation", 13, 51], ["挑战过程", "Challenge process", 52, 88], ["结果", "Result", 89, 89]];
 var L1_WORDS=[["待", "dāi", "to stay", 2], ["溜", "liù", "fluent, smooth (informal)", 4], ["本地", "běndì", "local", 5], ["大爷大妈", "dàye dàmā", "old folks (local uncles and aunties)", 5], ["赚", "zhuàn", "to earn", 8], ["老外", "lǎowài", "foreigner (informal)", 10], ["黄毛", "huáng máo", "blond hair (informal)", 9], ["根本", "gēnběn", "at all (with a negative)", 10], ["整黑", "zhěng hēi", "to make it black (informal)", 11], ["到底", "dàodǐ", "on earth; after all", 12], ["骗", "piàn", "to fool; to lie to", 12], ["小助手", "xiǎo zhùshǒu", "little helper; assistant", 13], ["上线", "shàngxiàn", "to go online; to show up", 13], ["帅", "shuài", "handsome", 22], ["立体感", "lìtǐgǎn", "a well-defined, three-dimensional look", 25], ["辛苦了", "xīnkǔ le", "thanks for your hard work", 27], ["零花", "línghuā", "pocket money", 31], ["妻管严", "qīguǎnyán", "henpecked (joking)", 34], ["隐形眼镜", "yǐnxíng yǎnjìng", "contact lenses", 38], ["全套", "quántào", "the whole set", 39], ["使劲", "shǐjìn", "to use force; hard", 42], ["睁", "zhēng", "to open (the eyes)", 44], ["区别", "qūbié", "difference", 50], ["寻思", "xúnsi", "to think; to wonder (informal)", 71], ["大婶", "dàshěn", "auntie; ma'am", 73], ["买菜", "mǎi cài", "to buy groceries", 75], ["认识", "rènshi", "to know (a person); to recognise", 79], ["脸型", "liǎnxíng", "face shape", 86], ["伪装", "wěizhuāng", "disguise", 89], ["失败", "shībài", "to fail; failure", 89], ["俏白", "qiàobái", "fair-skinned, nicely pale (joking about himself)", 88]];
 var L1_PATS=[["你们留言都说……", "You all said in the comments…", 4, ["你们留言都说"]], ["跟……似的", "just like …", 5, ["跟", "似的"]], ["根本……不……", "not … at all", 10, ["根本", "不出来"]], ["把……整黑", "dye … black (把 + thing + verb)", 11, ["把", "整黑"]], ["看看……到底……没……", "see whether … or not", 12, ["看看", "到底", "没"]], ["挺……的", "pretty …; quite …", 22, ["挺", "的"]], ["还是……比较……", "… is better after all", 25, ["还是", "比较"]], ["办事办全套", "if you do it, do the whole thing", 39, ["办事办全套"]], ["越……越……", "the more … the more …", 81, ["越", "越"]], ["觉得……要……了", "I think … is about to …", 47, ["觉得", "要", "了"]], ["更……了", "more … now", 83, ["更", "了"]], ["就是太……了", "just too …", 86, ["就是太", "了"]]];
-function scLine(n){for(var i=0;i<SCRIPT.length;i++)if(SCRIPT[i].n===n)return SCRIPT[i];return null;}
+function scLine(n){return guideFor(COURSE).at(n);}
+function rdExample(n,term){return guideFor(COURSE).at(n,term);}
 // mark key words (orange) and the pattern pieces of each pattern's example line (underline)
 function scMarkup(n,zh){
   var marks=new Array(zh.length).fill('');
   var R0=srs();
   L1_WORDS.forEach(function(w,wi){var c=(R0[KP+'w'+wi]&&R0[KP+'w'+wi].b>=1)?'kw ok':'kw',i=zh.indexOf(w[0]);while(i>=0){for(var k=0;k<w[0].length;k++)marks[i+k]=marks[i+k]||c;i=zh.indexOf(w[0],i+w[0].length);}});
-  L1_PATS.forEach(function(pt,pi){if(pt[2]!==n)return;var ok=R0[KP+'p'+pi]&&R0[KP+'p'+pi].b>=1,from=0;pt[3].forEach(function(f){var i=zh.indexOf(f,from);if(i<0)return;for(var k=0;k<f.length;k++)marks[i+k]=(marks[i+k]?marks[i+k]+' ':'')+(ok?'kp kpok':'kp');from=i+f.length;});});
+  L1_PATS.forEach(function(pt,pi){if(rdExample(pt[2],pt[3][0]).n!==n)return;var ok=R0[KP+'p'+pi]&&R0[KP+'p'+pi].b>=1,from=0;pt[3].forEach(function(f){var i=zh.indexOf(f,from);if(i<0)return;for(var k=0;k<f.length;k++)marks[i+k]=(marks[i+k]?marks[i+k]+' ':'')+(ok?'kp kpok':'kp');from=i+f.length;});});
   var h='',cur=null,buf='';
   for(var i=0;i<zh.length;i++){if(marks[i]!==cur){if(buf)h+=cur?'<span class="'+cur+'">'+esc(buf)+'</span>':esc(buf);buf='';cur=marks[i];}buf+=zh[i];}
   if(buf)h+=cur?'<span class="'+cur+'">'+esc(buf)+'</span>':esc(buf);
@@ -1299,16 +1306,38 @@ var RD_PAGES=[[1,3],[4,10],[11,15],[16,21],[22,26],[27,34],[35,41],[42,51],[52,5
 var RD_AV={'铁蛋':['铁','#D86B40'],'铁蛋的老婆':['妻','#BC96A0'],'女儿':['女','#DE8460'],'儿子':['儿','#5B939C'],'丈母娘':['丈','#498336']};
 var RD_SPE={'铁蛋':'Tyler','铁蛋的老婆':'Tyler\'s wife','女儿':'his daughter','儿子':'his son','丈母娘':'his mother-in-law'};
 var rdPage=0,rdShown=1,rdPicked={};
-function rdLines(p){var r=RD_PAGES[p];return SCRIPT.filter(function(L){return L.n>=r[0]&&L.n<=r[1];});}
+function rdLines(p){
+  var g=guideFor(COURSE),bounds=g.ranges[p];
+  return g.rows.slice(bounds[0]-1,bounds[1]);
+}
+function rdFollow(p,idx){
+  var g=guideFor(COURSE),last=S.rdDone==null?-1:S.rdDone;
+  rdPage=p;S.rdPage=p;
+  rdShown=p<=last?99:Math.min(rdLines(p).length,Math.max(1,idx-g.ranges[p][0]+1));
+  rdRender();save();
+}
+function rdCheck(){
+  rdRender();
+  requestAnimationFrame(function(){
+    var q=document.querySelector('#rd-foot .rd-quiz');
+    if(q)q.scrollIntoView({block:'center',behavior:'smooth'});
+  });
+}
+function rememberReading(L){
+  listeningState(COURSE).listenProgress=L.n;
+  Study.resumeLabel();save();
+}
 function rdAuto(){return S.rdAuto!==false;}
 function goScript(){
-  markVideo();setLvBadge(0);
-  rdPage=Math.max(0,Math.min(S.rdPage||0,RD_PAGES.length-1));
-  rdShown=rdPage<=(S.rdDone==null?-1:S.rdDone)?99:1;
-  rdSetAutoBtn();rdRender();show('s-script');renderHub();
+  setLvBadge(0);
+  var g=guideFor(COURSE),pos=g.at(+listeningState(COURSE).listenProgress);
+  var page=pos?g.pageOf(pos.idx):Math.max(0,Math.min(S.rdPage||0,RD_PAGES.length-1));
+  rdFollow(page,pos?pos.idx:g.ranges[page][0]);
+  Study.resumeLabel();show('s-script');renderHub();Study.open();
 }
 function rdBubble(L,isNew){
-  var acts='<div class="rd-acts"><button type="button" class="sc-btn" aria-label="听 Listen" onclick="scSay('+L.n+')">🔊</button><button type="button" class="sc-btn en" onclick="scEn('+L.n+')">EN</button>'+(shOK()?'<button type="button" class="sc-btn sh-btn" id="sh-'+L.n+'" aria-label="跟读 Repeat after" onclick="shRec('+L.n+')">🎤</button>':'')+'</div><div class="sh-box" id="shb-'+L.n+'"></div>';
+  var explain='<button class="rd-explain" type="button" onclick="Study.explain('+L.n+')" aria-label="逐句讲解 Explain">讲解</button>';
+  var acts='<div class="rd-acts">'+explain+'<button type="button" class="sc-btn" aria-label="听 Listen" onclick="scSay('+L.n+')">🔊</button><button type="button" class="sc-btn en" onclick="scEn('+L.n+')">EN</button>'+(shOK()?'<button type="button" class="sc-btn sh-btn" id="sh-'+L.n+'" aria-label="跟读 Repeat after" onclick="shRec('+L.n+')">🎤</button>':'')+'</div><div class="sh-box" id="shb-'+L.n+'"></div>';
   if(L.sp==='字幕'||L.sp==='花字')return '<div class="rd-sys'+(isNew?' rd-in':'')+'" id="sc-'+L.n+'"><div class="rd-sp">'+esc(L.sp+' '+L.spe)+'</div><div class="sc-zh">'+scMarkup(L.n,L.zh)+'</div><div class="sc-en">'+esc(L.en)+'</div>'+acts+'</div>';
   var av=RD_AV[L.sp]||[L.sp.charAt(0),'#8C735F'],me=L.sp===MAIN_SP;
   return '<div class="rd-msg'+(me?' me':'')+(isNew?' rd-in':'')+'" id="sc-'+L.n+'"><span class="rd-av" style="background:'+av[1]+'" aria-hidden="true">'+av[0]+'</span><div class="rd-bub"><div class="rd-sp">'+esc(L.sp)+' <i>'+esc(L.spe)+'</i></div>'
@@ -1316,21 +1345,13 @@ function rdBubble(L,isNew){
     +'<div class="sc-zh">'+scMarkup(L.n,L.zh)+'</div>'+(L.act?'<div class="sc-act">（'+esc(L.act)+'）</div>':'')+'<div class="sc-en">'+esc(L.en)+(L.acte?' <i>('+esc(L.acte)+')</i>':'')+'</div>'+acts+'</div></div>';
 }
 function rdRender(anim){
-  var lines=rdLines(rdPage),n=lines.length,sh=Math.min(rdShown,n),last=rdPage===RD_PAGES.length-1;
-  document.getElementById('rd-fill').style.width=((rdPage+sh/n)/RD_PAGES.length*100)+'%';
-  document.getElementById('rd-n').textContent='第 '+(rdPage+1)+' / '+RD_PAGES.length+' 段';
-  var kn=0,R1=srs();L1_WORDS.forEach(function(w,i){if(R1[KP+'w'+i]&&R1[KP+'w'+i].b>=1)kn++;});document.getElementById('rd-known').innerHTML=kn?'<div class="rd-known"><i></i>绿色是你已经学会的词 <b>'+kn+'/'+L1_WORDS.length+'</b><span>Green = words you know</span></div>':'';
-  var h='';for(var i=0;i<sh;i++)h+=rdBubble(lines[i],anim&&i===sh-1);
-  document.getElementById('sc-list').innerHTML=h;
-  var f='';
-  if(sh<n)f='<button type="button" class="pbtn rd-more" onclick="rdMore()">▶ 下一句 <span>Next line</span></button>';
-  else f=rdQuizHtml(rdPage,last);
-  if(rdPage>0)f+='<button type="button" class="rd-prev" onclick="rdGo('+(rdPage-1)+')">‹ 上一段 Previous part</button>';
-  var ft=document.getElementById('rd-foot');ft.innerHTML=f;addEnToggles(ft);
+  var foot=document.getElementById('rd-foot');
+  foot.innerHTML='<h3>第 '+(rdPage+1)+' 段 · 本段小测</h3>'+rdQuizHtml(rdPage,rdPage===RD_PAGES.length-1);
+  addEnToggles(foot);
   scheduleWrap();
 }
 function rdMore(){var lines=rdLines(rdPage);rdShown=Math.min(rdShown+1,lines.length);rdRender(true);
-  var L=lines[rdShown-1];if(rdAuto())speak(L.zh);
+  var L=lines[rdShown-1];rememberReading(L);if(rdAuto())speak(L.zh);
   setTimeout(function(){var f=document.getElementById('rd-foot');if(f&&f.scrollIntoView)f.scrollIntoView({block:'end',behavior:'smooth'});},30);}
 function rdShowAll(){rdShown=99;rdRender();}
 function rdSetAutoBtn(){var b=document.getElementById('rd-auto-btn');if(!b)return;var on=rdAuto();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'🔊 自动朗读 Auto-read':'🔇 自动朗读 Auto-read';}
@@ -1341,9 +1362,9 @@ function rdQ(p){
   L1_WORDS.forEach(function(w,i){if(w[3]>=r[0]&&w[3]<=r[1])ws.push(i);});
   L1_PATS.forEach(function(x,i){if(x[2]>=r[0]&&x[2]<=r[1])ps.push(i);});
   if((p%3===2||!ws.length)&&ps.length){var P=L1_PATS[ps[0]];
-    q={k:KP+'p'+ps[0],say:scLine(P[2]).zh,q:'「'+P[0]+'」是什么意思？',qen:'What does this pattern mean?',right:P[1],wrong:rdPick3(L1_PATS.map(function(x){return x[1];}),[P[1]],2,p),line:P[2]};}
-  else if(ws.length){var wi=ws[p%ws.length],W=L1_WORDS[wi],L=scLine(W[3]);
-    if(p%2===1&&L.zh.replace(W[0],'').length>=5&&L.zh.indexOf(W[0])===L.zh.lastIndexOf(W[0]))q={k:KP+'w'+wi,say:W[0],q:L.zh.replace(W[0],'＿＿'),qen:'Which word fills the gap? ('+L.en+')',right:W[0],wrong:rdPick3(L1_WORDS.map(function(x){return x[0];}),[W[0]],2,p),line:W[3]};
+    q={k:KP+'p'+ps[0],say:rdExample(P[2],P[3][0]).zh,q:'「'+P[0]+'」是什么意思？',qen:'What does this pattern mean?',right:P[1],wrong:rdPick3(L1_PATS.map(function(x){return x[1];}),[P[1]],2,p),line:P[2]};}
+  else if(ws.length){var wi=ws[p%ws.length],W=L1_WORDS[wi],L=rdExample(W[3],W[0]);
+    if(p%2===1&&L.zh.replace(W[0],'').length>=5&&L.zh.includes(W[0])&&L.zh.indexOf(W[0])===L.zh.lastIndexOf(W[0]))q={k:KP+'w'+wi,say:W[0],q:L.zh.replace(W[0],'＿＿'),qen:'Which word fills the gap? ('+L.en+')',right:W[0],wrong:rdPick3(L1_WORDS.map(function(x){return x[0];}),[W[0]],2,p),line:W[3]};
     else q={k:KP+'w'+wi,say:W[0],q:'「'+W[0]+'」在这里是什么意思？',qen:'What does 「'+W[0]+'」 mean here?',right:W[2],wrong:rdPick3(L1_WORDS.map(function(x){return x[2];}),[W[2]],2,p),line:W[3]};}
   else{var c=lines.filter(function(L){return RD_SPE[L.sp]&&L.zh.length>=5;}),L2=c[p%c.length];
     var nm=function(sp){return sp+' '+RD_SPE[sp];};
@@ -1356,7 +1377,7 @@ function rdQuizHtml(p,last){
   q.opts.forEach(function(o,i){h+='<button type="button" class="rd-opt'+(answered?(i===q.ans?' ok':(i===pk?' no':' dim')):'')+'"'+(answered?' disabled':'')+' onclick="rdPick('+p+','+i+')">'+esc(o)+'</button>';});
   h+='</div>';
   if(answered){h+='<div class="rd-fb '+(pk===q.ans?'ok':'no')+'">'+(pk===q.ans?'🎉 答对了！ <span>Correct!</span>':'💡 答案 <span>Answer</span>：'+esc(q.opts[q.ans]))+'</div>';
-    h+=last?'<button type="button" class="pbtn" onclick="rdFinish()">🎉 读完了！练单词 <span>Practise words</span> →</button>'
+    h+=last?'<button type="button" class="pbtn" onclick="rdFinish()">🎉 听读完成，练单词 <span>Practise words</span> →</button>'
            :'<button type="button" class="pbtn" onclick="rdGo('+(p+1)+')">下一段 <span>Next part</span> →</button>';}
   else h+='<button type="button" class="rd-skip" onclick="rdPick('+p+',-1)">跳过 Skip</button>';
   return h+'</div>';
@@ -1366,11 +1387,11 @@ function rdPick(p,i){if(rdPicked[p]!=null)return;rdPicked[p]=i;var q=rdQ(p);
   else{if(i>=0&&typeof fxJudge==='function')fxJudge(false);if(q.k){S.mist=S.mist||{};S.mist[q.k]=Date.now();}}
   S.rdDone=Math.max(S.rdDone==null?-1:S.rdDone,p);prBumpStreak();logEv('read',p);save();rdRender();
   setTimeout(function(){var f=document.getElementById('rd-foot');if(f&&f.scrollIntoView)f.scrollIntoView({block:'end',behavior:'smooth'});},30);}
-function rdGo(p){shStop();p=Math.max(0,Math.min(p,RD_PAGES.length-1));rdPage=p;S.rdPage=p;save();
+function rdGo(p){shStop();p=Math.max(0,Math.min(p,RD_PAGES.length-1));rdPage=p;S.rdPage=p;rememberReading(rdLines(p)[0]);
   rdShown=p<=(S.rdDone==null?-1:S.rdDone)?99:1;rdRender();window.scrollTo(0,0);
-  if(rdShown===1&&rdAuto())speak(rdLines(p)[0].zh);hbRefresh();}
+  Study.open(rdLines(p)[0].n);hbRefresh();}
 function rdFinish(){S.scriptSeen=true;save();renderHub();goCards();}
-function scSay(n){var L=scLine(n);if(L)speak(L.zh);}
+function scSay(n){var L=scLine(n);if(L){rememberReading(L);speak(L.zh);}}
 function scEn(n){var e=document.getElementById('sc-'+n);if(e)e.classList.toggle('en-on');}
 function toggleScriptEn(force){var sc=document.getElementById('s-script');var on=force===undefined?!sc.classList.contains('full-en'):force;sc.classList.toggle('full-en',on);var b=document.getElementById('sc-en-btn');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');}
 var scPlayTok=0;
@@ -1381,8 +1402,8 @@ function playScript(){
   (function next(){
     document.querySelectorAll('.sc-line.playing').forEach(function(x){x.classList.remove('playing');});
     if(tok!==scPlayTok)return;
-    if(i>=SCRIPT.length){b.classList.remove('on');b.textContent='▶ 全部朗读 Play all';return;}
-    var L=SCRIPT[i++],el=document.getElementById('sc-'+L.n);
+    var scriptForClass=guideFor(COURSE).rows;if(i>=scriptForClass.length){b.classList.remove('on');b.textContent='▶ 全部朗读 Play all';return;}
+    var L=scriptForClass[i++],el=document.getElementById('sc-'+L.n);
     if(el){el.classList.add('playing');el.scrollIntoView({block:'center',behavior:'smooth'});}
     speak(L.zh);
     var wait=900+L.zh.length*230;
@@ -1404,18 +1425,18 @@ function prNextDue(items){var r=srs(),t=0;items.forEach(function(x){var c=r[x.k]
 var prDeck='tyler',prRound=null;
 function prItems(){
   var out=[];
-  [1,2,3].forEach(function(n){var W,Pt,SC,kp=n===1?'':'c'+n;
-    if(n===1){W=C1?C1.L1_WORDS:L1_WORDS;Pt=C1?C1.L1_PATS:L1_PATS;SC=C1?C1.SCRIPT:SCRIPT;}else{if(!COURSES[n])return;W=COURSES[n].words;Pt=COURSES[n].pats;SC=COURSES[n].script;}
-    var ex=function(ln){if(n===COURSE)return null;var L=SC[ln-1];return L?{zh:L.zh,en:L.en,plain:1}:null;};
-    W.forEach(function(w,i){out.push({k:kp+'w'+i,t:'w',core:n,zh:w[0],py:w[1],en:w[2],line:n===COURSE?w[3]:0,ex:ex(w[3])});});
-    Pt.forEach(function(p,i){out.push({k:kp+'p'+i,t:'p',core:n,zh:p[0],py:'',en:p[1],line:n===COURSE?p[2]:0,ex:ex(p[2]),frags:p[3]});});});
+  [1,2,3].forEach(function(n){var W,Pt,kp=n===1?'':'c'+n;
+    if(n===1){W=C1?C1.L1_WORDS:L1_WORDS;Pt=C1?C1.L1_PATS:L1_PATS;}else{if(!COURSES[n])return;W=COURSES[n].words;Pt=COURSES[n].pats;}
+    var ex=function(ln,term){if(n===COURSE)return null;var L=guideFor(n).at(ln,term);return L?{zh:L.zh,en:L.en,plain:1}:null;};
+    W.forEach(function(w,i){out.push({k:kp+'w'+i,t:'w',core:n,zh:w[0],py:w[1],en:w[2],line:n===COURSE?w[3]:0,ex:ex(w[3],w[0])});});
+    Pt.forEach(function(p,i){out.push({k:kp+'p'+i,t:'p',core:n,zh:p[0],py:'',en:p[1],line:n===COURSE?p[2]:0,ex:ex(p[2],p[3][0]),frags:p[3]});});});
   vidItems().forEach(function(x){if(!out.some(function(y){return y.zh===x.zh;}))out.push(x);});
   (window.SITE_WORDS||[]).forEach(function(w,i){out.push({k:'pw'+i,t:'s',zh:w[0],py:w[1],en:w[2],line:0});});
   vocabSaved().forEach(function(w){if(out.some(function(x){return x.zh===w;}))return;var e=getEntry(w);if(e)out.push({k:'v:'+w,t:'v',zh:w,py:e.py,en:e.en,line:0});});
   return out;
 }
 function prMistakes(){var m=S.mist||{};return prItems().filter(function(x){return m[x.k];});}
-function prDeckItems(){var a=prItems();if(prDeck==='m')return prMistakes();if(prDeck==='tyler')return a.filter(function(x){return x.core===1;});if(prDeck.indexOf('core')===0){var cn=+prDeck.slice(4);return a.filter(function(x){return x.core===cn;});}if(prDeck.indexOf('vid:')===0){var id=prDeck.slice(4);return a.filter(function(x){return x.vid===id;});}if(prDeck==='plat')return a.filter(function(x){return x.t==='s';});return a.filter(function(x){return prDeck==='all'?(x.t!=='v'&&x.t!=='s'):prDeck===x.t;});}
+function prDeckItems(){var a=prItems();if(prDeck==='v')return Study.deck(a);if(prDeck==='m')return prMistakes();if(prDeck==='tyler')return a.filter(function(x){return x.core===1;});if(prDeck.indexOf('core')===0){var cn=+prDeck.slice(4);return a.filter(function(x){return x.core===cn;});}if(prDeck.indexOf('vid:')===0){var id=prDeck.slice(4);return a.filter(function(x){return x.vid===id;});}if(prDeck==='plat')return a.filter(function(x){return x.t==='s';});return a.filter(function(x){return prDeck==='all'?(x.t!=='v'&&x.t!=='s'):prDeck===x.t;});}
 function srs(){return S.srs||(S.srs={});}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function prToday(){if(!S.prDay||S.prDay.d!==todayStr())S.prDay={d:todayStr(),xp:0,nNew:0,nRev:0};return S.prDay;}
@@ -1463,7 +1484,7 @@ function wbHtml(noList){
     +'<div class="wb-cnt">学习中 '+st.learning+' · 已掌握 '+st.mastered+' · 未学 '+st.fresh+' / '+st.tot+'<span>Learning · Mastered · New</span></div></div></div>'
     +(function(){var td=prToday(),nl=prNewLeft(items),dn=td.nNew||0,goal=Math.min(prDaily(),dn+nl),left=nl+st.due,nx=prNextDue(items);
       return '<div class="wb-plan"><div class="wb-plan-h">今日计划 <span>Today\u0027s plan</span><button type="button" onclick="wbCurve()">复习计划 Review plan ›</button></div>'
-      +'<div class="wb-nums"><button type="button" onclick="browseCards()"><b>'+dn+'<small>/'+goal+'</small></b><span>今日新词 ›<i>New today</i></span></button><button type="button" onclick="browseCards()"><b>'+st.due+'</b><span>待复习 ›<i>Due now</i></span></button>'
+      +'<div class="wb-nums"><button type="button" onclick="PhraseLab.browse(\'new\')"><b>'+nl+'</b><span>今日待学 ›<i>New today</i></span></button><button type="button" onclick="PhraseLab.browse(\'due\')"><b>'+st.due+'</b><span>待复习 ›<i>Due now</i></span></button>'
       +'<button type="button" class="pbtn wb-go'+(left?'':' done')+'" onclick="wbStart()"'+(items.length?'':' disabled')+'>'+(left?'开始学习<span>Start</span>':'今日完成 ✓<span>Extra practice</span>')+'</button></div>'
       +(!left&&nx?'<div class="wb-nexthint">下次复习 Next review：'+prWhen(nx)+'</div>':'')+'</div>';})()+'</div>'
     +(noList?'':'<div class="wb-list">'
@@ -1481,7 +1502,7 @@ function wbPick(){var old=prDeck,cur=prDeck;
   wbOpen(h);}
 function wbChoose(k){prDeck=k;S.book=k;save();wbClose();wbRefresh();}
 function wbRefresh(){var c=(document.querySelector('.screen.on')||{}).id;if(c==='s-prac')renderPrac();else prHome();}
-function wbStart(){var c=(document.querySelector('.screen.on')||{}).id;if(c!=='s-cards'){setLvBadge(0);prHome();show('s-cards');}startRound();}
+function wbStart(scope){var c=(document.querySelector('.screen.on')||{}).id;if(c!=='s-cards'){setLvBadge(0);prHome();show('s-cards');}startRound(scope);}
 function wbStats(){var days=[],mx=1;for(var i=6;i>=0;i--){var dt=new Date(Date.now()-i*864e5),k=ymd(dt),h=(S.hist||{})[k]||{xp:0,w:0};days.push([['日','一','二','三','四','五','六'][dt.getDay()],h.xp||0,h.w||0]);mx=Math.max(mx,h.xp||0);}
   var all=deckStats(prItems().filter(function(x){return x.t!=='v';}));
   wbOpen('<div class="wb-ph">进度统计 <span>Progress</span></div><div class="wb-chart">'+days.map(function(d){return '<div><i style="height:'+Math.max(4,Math.round(d[1]/mx*90))+'px"></i><b>'+d[1]+'</b><span>'+d[0]+'</span></div>';}).join('')+'</div><div class="wb-cap">最近 7 天获得的星星 · Stars earned in the last 7 days</div>'
@@ -1505,16 +1526,18 @@ function wbSettings(){var seg=function(k,cur,opts){return '<div class="gm-seg">'
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function prSortDue(list){var r=srs();return list.sort(function(a,b){return (r[a.k].b-r[b.k].b)||(r[a.k].due-r[b.k].due);});}
 function prNewLeft(items){var r=srs(),fresh=items.filter(function(x){return !r[x.k]||!r[x.k].b;}).length,d=prToday();return Math.max(0,Math.min(fresh,prDaily()-(d.nNew||0)));}
-function startRound(){
+function startRound(scope){
   var items=prDeckItems();if(!items.length)return;
   var show3=function(){document.getElementById('pr-home').hidden=true;document.getElementById('pr-end').hidden=true;document.getElementById('pr-play').hidden=false;prNext();};
   var mk=function(q){prRound={q:q,i:0,ok:0,tries:0,combo:0,xp:0,seen:{},wrong:{}};show3();};
-  if(prDeck==='m'){mk(shuffle(items.slice()).slice(0,10).map(function(x){return {x:x,mode:prStyle()==='card'?'flash':prMode(x,false,1)};}));return;}
+  if(prDeck==='m'&&!scope){mk(shuffle(items.slice()).slice(0,10).map(function(x){return {x:x,mode:prStyle()==='card'?'flash':prMode(x,false,1)};}));return;}
   // today's plan (Ebbinghaus): everything that is due first, then today's new words
   var r=srs(),due=prSortDue(prDueList(items)).slice(0,8),newLeft=prNewLeft(items);
+  if(scope==='new')due=[];if(scope==='due')newLeft=0;
   var nNew=Math.min(newLeft,prNewPer(),due.length>=6?1:due.length>=3?2:prNewPer());
   var fresh=items.filter(function(x){return !r[x.k]||!r[x.k].b;}).slice(0,nNew);
   var extra=[];
+  if(scope&&!due.length&&!fresh.length){prHome();return;}
   if(!due.length&&!fresh.length){ // plan done: extra practice on the weakest words (does not move them along the curve)
     extra=items.filter(function(x){return r[x.k]&&r[x.k].b;}).sort(function(a,b){return r[a.k].b-r[b.k].b;}).slice(0,8);
     if(!extra.length)extra=shuffle(items.slice()).slice(0,6);}
@@ -1700,9 +1723,11 @@ function dcCheck(){var it=prRound.q[prRound.i];if(it.done)return;var inp=documen
 function dcGiveUp(){var it=prRound.q[prRound.i];if(it.done)return;var inp=document.getElementById('dc-in');inp.disabled=true;prResult(false);}
 function prEnd(){
   var R=prRound;prRound=null;var d=prToday();d.xp+=R.xp;prBumpStreak();
-  var all=prItems().filter(function(x){return x.t!=='v';});
-  if(prLearnedCount()>=all.length&&!S.cardsDone){S.cardsDone=true;}
-  S.prRounds=(S.prRounds||0)+1;if(prDeck===(COURSE===1?'tyler':'core'+COURSE))S.cardRound=true;logEv('round',R.xp+'xp '+R.ok+'/'+R.tries);
+  S.prRounds=(S.prRounds||0)+1;
+  const courseNumber={tyler:1,core2:2,core3:3}[prDeck];
+  if(courseNumber)creditPractice(courseNumber);
+  
+logEv('round',R.xp+'xp '+R.ok+'/'+R.tries);
   if(!S.xp)S.xp=0;S.xp+=R.xp;save();renderHub();
   document.getElementById('pr-play').hidden=true;var e=document.getElementById('pr-end');e.hidden=false;
   var acc=R.tries?Math.round(R.ok/R.tries*100):0;
@@ -1771,9 +1796,9 @@ function quizMove(dir){
 function quizOpenTranscript(){
   var sheet=document.getElementById('quiz-script-sheet'),list=document.getElementById('quiz-script-list');
   if(!sheet||!list)return;
-  if(!sheet.dataset.ready){
-    list.innerHTML=SCRIPT.map(function(L){return '<div class="quiz-script-line"><b>'+esc(L.sp)+' · '+esc(L.spe)+'</b><p>'+esc(L.zh)+'</p><small>'+esc(L.en)+'</small></div>';}).join('');
-    sheet.dataset.ready='1';
+  if(sheet.dataset.ready!==String(COURSE)){
+    list.innerHTML=guideFor(COURSE).rows.map(function(L){return '<div class="quiz-script-line"><b>'+esc(L.sp)+' · '+esc(L.spe)+'</b><p>'+esc(L.zh)+'</p><small>'+esc(L.en)+'</small></div>';}).join('');
+    sheet.dataset.ready=String(COURSE);
   }
   sheet.hidden=false;document.getElementById('quiz-script-close').focus();
 }
@@ -1792,6 +1817,7 @@ function renderQ(){
     '<div class="qcard"><div class="qtag">'+q.tag+'</div>'
     +'<div class="qtext">'+q.cn+'</div>'
     +'<div class="qen">'+q.en+'</div>'
+    +(COURSE===1&&S.qIdx<4?'<button class="vs-source" type="button" onclick="Study.open('+[1,11,2,53][S.qIdx]+',true)">▶ 回听相关片段 <span class="en-x">Replay the passage</span></button>':'')
     +'<button type="button" class="fullen-btn" onclick="toggleFullEn()" aria-pressed="'+(fullEn?'true':'false')+'">'+(fullEn?'🌐 Hide English':'🌐 Show full English')+'</button></div>'
 
     +'<div class="opts">'+opts+'</div>'
@@ -2203,12 +2229,6 @@ function checkStaging(quiet){
 }
 function showStagingSummary(){show('s-staging-summary');}
 function finishL1(){
-  if(false){
-    var miss=l1Missing();
-    showLevelMenu(1);
-    guideSay('think','还差「'+miss.join('」「')+'」没做完。完成 Lesson 2 的全部任务，才能解锁 Lesson 3。','You still need to finish: '+miss.join(', ')+'. Complete every Lesson 2 task to unlock Lesson 3.',9000);
-    return;
-  }
   unlock(2);S.l1Done=true;save();
   document.getElementById('re').innerHTML=MARK_CHECK;
   document.getElementById('rt2').textContent='Lesson 2 完成！';
@@ -2224,8 +2244,14 @@ function finishL1(){
     document.getElementById('r-insight').innerHTML=makeCnEnBlock('你看懂了这条视频的结构。回到精讲视频目录，学下一条吧。','You understood the structure of this video. Go back to the video list and try the next one.');
     rn.setAttribute('onclick','goChallengeVideos()');rn.innerHTML='回到精讲视频目录 <span>Back to the video list</span> →';}
   else{rn.setAttribute('onclick',"tJump('dm0')");rn.innerHTML='下一步：Lesson 3 看评论 <span>Next: Lesson 3, read comments</span> →';}
-  if(COURSE!==1&&unitReady()){document.getElementById('r-insight').innerHTML=makeCnEnBlock('三个精讲视频都学完了！单元任务已经打开：比较三个视频，再发你自己的挑战视频。','You have finished all three videos! The unit project is open: compare the three videos, then post your own challenge video.');
+  if(COURSE!==1&&unitReady()){document.getElementById('r-insight').innerHTML=makeCnEnBlock('三个视频的现有任务都做完了！接下来，比较三条视频，再设计自己的挑战。','You finished the available tasks for all three videos. Compare them, then plan your own challenge.');
     rn.setAttribute('onclick',"tJump('cmp')");rn.innerHTML='开始单元任务 <span>Start the unit project</span> →';}
+  if(!courseStats(COURSE).slice(4,8).every(Boolean)){
+    document.getElementById('rt2').textContent='Lesson 2 · 学习记录';
+    setCnEn(document.getElementById('rs2'),'还有练习没做完，随时可以回来继续。','You can return to unfinished tasks at any time.');
+    document.getElementById('r-insight').innerHTML=makeCnEnBlock('回到任务列表，选择想做的练习。','Choose your next activity in the task list.');
+    rn.setAttribute('onclick','backToHub()');rn.textContent='查看任务 View tasks →';
+  }
   renderHub();show('s-result');
 }
 
@@ -2434,11 +2460,11 @@ function checkComment(){
   if(!S.commentFansGiven){S.commentFansGiven=true;addFans(30);}
   pgSet('s-write',2);
 }
-function showWriteSummary(){show('s-write-summary');}
+function showWriteSummary(){renderSummary();show('s-write-summary');}
 function finishL2(){
   S.l2Done=true;save();
   document.getElementById('re').innerHTML=MARK_CHECK;
-  document.getElementById('rt2').textContent='Lesson 4 完成！';
+  document.getElementById('rt2').textContent='单元项目完成！';
   setCnEn(document.getElementById('rs2'),'你已经走完了「理解 → 发帖 → 评论」三步。',"You've gone through understand, post, and comment.");
   document.getElementById('sco').textContent='';document.getElementById('scol').textContent='';
   document.getElementById('fan-total').textContent=S.fans;
@@ -2463,6 +2489,7 @@ function backToHub(){
 
 // ── TEACHER JUMPS ─────────────────────────────────────────────
 function tJump(where){
+  if(['cmp','plan','aud','write','postintro','post','peer','reply'].includes(where))enterUnit();
   dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];
   var badge=document.getElementById('lvbadge');
   if(where==='l1'){goWatch();}
@@ -2506,7 +2533,7 @@ function showReport(){
   document.getElementById('me-prog').innerHTML=progHtml();document.getElementById('me-tools').innerHTML=toolsHtml();
   document.getElementById('stu-name').value=S.name||'';var mn=document.getElementById('me-name-s');if(mn)mn.textContent=S.name||'我的学习';
   var d=new Date();
-  document.getElementById('rep-date').textContent='铁蛋儿Tyler「我的新形象有没有很惊艳」 · '
+  document.getElementById('rep-date').textContent='第 1 单元 · 挑战类视频 · '+COURSE_T[0]+' · '
     +d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   var na=function(cn,en){return '<div class="rep-na">'+cn+' <span class="en-auto">'+en+'</span></div>';};
   var btn=function(label,act,primary){return '<button type="button" class="'+(primary?'pbtn':'sbtn')+' rep-btn" onclick="'+act+'">'+label+'</button>';};
@@ -2516,15 +2543,15 @@ function showReport(){
   var qAnswered=S.qResults&&S.qResults.filter(function(x){return x!==undefined&&x!==null;}).length;
   h+='<div class="rep-sec"><div class="rep-k">1 · 我学习的帖子类型 <span class="en-auto">The post type I learned</span></div>'
     +'<div class="rep-h"><div class="rep-title">挑战类视频 <span class="en-auto">Challenge video</span></div>'+(stagingDone()?'<div class="rep-score">已学完 ✓</div>':'')+'</div>'
-    +'<div class="rep-flow">打招呼 → 动机 → 挑战设定 → 准备 → 挑战过程 ×N → 结果</div>'
-    +'<div class="rep-row"><span>例子：铁蛋儿「我的新形象有没有很惊艳」</span></div>'
+    +'<div class="rep-flow">'+stageData.map(s=>esc(s.label)).join(' → ')+'</div>'
+    +'<div class="rep-row"><span>'+esc(COURSE_T[1])+'「'+esc(COURSE_T[0])+'」</span></div>'
     +'<div class="rep-row"><span style="flex:1">理解题 Questions</span><span>'+(qAnswered?S.qScore+' / '+Qs.length:'<span class="rep-na">未完成</span>')+'</span></div>'
     +'<div class="rep-row"><span style="flex:1">视频结构 Video structure</span><span>'+(S.stageCorrect!==null&&S.stageCorrect!==undefined?S.stageCorrect+' / '+stageData.length:'<span class="rep-na">未完成</span>')+'</span></div>'
     +'<div class="rep-acts">'+link('看视频 Watch',VIDEO_URL)+(stagingDone()?btn('复习结构 Review the stages','showStagingSummary()'):'')+'</div></div>';
   // 2. My post
   var PP=S.post||{},hasNote=!!(PP.title||PP.greet||PP.hook||PP.setup||PP.make||PP.test||PP.result);
   h+='<div class="rep-sec"><div class="rep-k">2 · 我的发布 <span class="en-auto">My post</span></div>';
-  if(!hasNote)h+=na('还没有视频笔记。','No video note yet.')+'<div class="rep-acts">'+btn('去做视频笔记 Make a video note →','backToHub()')+'</div>';
+  if(!hasNote)h+=na('还没有视频笔记。','No video note yet.')+'<div class="rep-acts">'+btn('去做视频笔记 Make a video note →',"tJump('post')")+'</div>';
   else{
     var body=postBody(PP).replace(/\n\n/g,'\n');if(body.length>140)body=body.slice(0,140)+'……';
     h+='<div class="rep-h"><div class="rep-title">「'+esc(PP.title||'（还没有标题）')+'」</div><div class="rep-score">'+(S.postDone?'已发到班级墙 ✓':'还没发布')+'</div></div>'
@@ -2545,7 +2572,7 @@ function showReport(){
     +(S.peerDone?'<div class="rep-row" style="border-top:none"><span class="rep-ok">✓</span><span>已给至少两位同学写了评论 Commented on at least two classmates</span></div>':na('还没有给同学评论。','Not yet.'))
     +'<div class="rep-acts">'+link('在班级墙查看 Open the class wall',PADLET_URL)+'</div>';
   h+='</div>';
-  document.getElementById('rep-body').innerHTML=h;
+  document.getElementById('rep-body').innerHTML=h+reportBlock();renderMyTools();
   show('s-report');
 }
 
@@ -2646,7 +2673,7 @@ document.addEventListener('click',function(e){
   fxJudged=null;
   var x=e.clientX,y=e.clientY;
   if(!x&&!y&&e.target&&e.target.getBoundingClientRect){var r=e.target.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2;}
-  setTimeout(function(){if(fxJudged===null)tapFx(x,y);else judgeFx(fxJudged,x,y);fxJudged=null;},0);
+  setTimeout(function(){if(fxJudged!==null)judgeFx(fxJudged,x,y);fxJudged=null;},0);
 },true);
 
 // little 奥莉 walking along the matching lines
@@ -2678,7 +2705,7 @@ var VMAP={};VOCAB.forEach(function(v){VMAP[v.w]=v;});
 var DMAX=1;Object.keys(DICT).forEach(function(k){if(k.length>DMAX)DMAX=k.length;});VOCAB.forEach(function(v){if(v.w.length>DMAX)DMAX=v.w.length;});if(DMAX>8)DMAX=8;
 function getEntry(w){if(VMAP[w])return VMAP[w];var d=DICT[w];if(!d){var vw=typeof VWORDS!=='undefined'&&VWORDS[w];if(vw)return {w:w,py:vw[0],en:vw[1]};var m=S.myWords&&S.myWords[w];return m?{w:w,py:m.py||'',en:m.en||''}:null;}var k=d.indexOf('|');return {w:w,py:d.slice(0,k),en:d.slice(k+1)};}
 function hasWord(w){return !!(VMAP[w]||DICT[w]||(typeof VWORDS!=='undefined'&&VWORDS[w])||(S.myWords&&S.myWords[w]));}
-var VSKIP='.vd-stage,.video-shelf-title,.vt-head,.pg-home,#prac-wb,#prac-tools,#prac-list,#hub-cards .lv-hd,.pg-hd,.hb-unit,.hb-cont,.hb-wk,.mk-tools,.mk-list,.me-rec summary,#wb,.wb-sheet,.fc-btns,.fc-tag,.fc-py,.fc-reveal,.vd-steps,.vd-list,.vd-qk,.vd-pz,#pop,.qk-ring,.rd-known,.td,.bd-ans,.bd-bank,.dc-row,.dc-more,.sh-box,.bd-en,.tw,.wk-weeks,.wk-src,.wk-who,.wk-words,.wk-sh,.wk-hint,.wk-links,.rd-opt,.ch-top,.ch-acts,#s-paste,.me-card,.rd-sp,.rd-tools,.rd-opts,.rd-qk,.rd-fb,.lv-card,.qk-row,.tasknav,#s-games,.pr-prompt .cd-w,.pr-opts,.pr-tile,.pr-deck,.pr-go,.pr-new,.pr-ask,.why-en,.why-tag,.why-box,.mode-btns,.like-bars,.voice-pick,.lp-mini,.u-top,.u-go,.hh-t,#xhs-q,.lp-hint,.fullen-btn,.p-sec,.p-lbl,.unit-name,.unit-k,.unit-all,.units-row,.nc-cover,.en-auto,button:not(.opt):not(.why-opt),a,label,input,textarea,select,script,style,svg,[onclick]:not(.opt),.vw,.en-txt,.en-tog,.en-inline,.danmu-item,.match-lbl,.match-seg,.lk-card,.rp-opt,.check-item,.fmt-opt,.tag-chip,.emo,.fx,#vpop,#tour,.lvbadge,.chip,.task-item,.rep-quote,.f-mine,.sf-val,.nc-text-body,.nc-title,.fbar,#fanbox,.qdots';
+var VSKIP='.rw,.px-zone,.folio,#vs-dialog,.vs-entry,.vs-source,.vd-stage,.video-shelf-title,.vt-head,.pg-home,#prac-wb,#prac-tools,#prac-list,#hub-cards .lv-hd,.pg-hd,.hb-unit,.hb-cont,.hb-wk,.mk-tools,.mk-list,.me-rec summary,#wb,.wb-sheet,.fc-btns,.fc-tag,.fc-py,.fc-reveal,.vd-steps,.vd-list,.vd-qk,.vd-pz,#pop,.qk-ring,.rd-known,.td,.bd-ans,.bd-bank,.dc-row,.dc-more,.sh-box,.bd-en,.tw,.wk-weeks,.wk-src,.wk-who,.wk-words,.wk-sh,.wk-hint,.wk-links,.rd-opt,.ch-top,.ch-acts,#s-paste,.me-card,.rd-sp,.rd-tools,.rd-opts,.rd-qk,.rd-fb,.lv-card,.qk-row,.tasknav,#s-games,.pr-prompt .cd-w,.pr-opts,.pr-tile,.pr-deck,.pr-go,.pr-new,.pr-ask,.why-en,.why-tag,.why-box,.mode-btns,.like-bars,.voice-pick,.lp-mini,.u-top,.u-go,.hh-t,#xhs-q,.lp-hint,.fullen-btn,.p-sec,.p-lbl,.unit-name,.unit-k,.unit-all,.units-row,.nc-cover,.en-auto,button:not(.opt):not(.why-opt),a,label,input,textarea,select,script,style,svg,[onclick]:not(.opt),.vw,.en-txt,.en-tog,.en-inline,.danmu-item,.match-lbl,.match-seg,.lk-card,.rp-opt,.check-item,.fmt-opt,.tag-chip,.emo,.fx,#vpop,#tour,.lvbadge,.chip,.task-item,.rep-quote,.f-mine,.sf-val,.nc-text-body,.nc-title,.fbar,#fanbox,.qdots';
 var lookupOn=true;try{lookupOn=localStorage.getItem('navcsm-lookup')!=='0';}catch(e){}
 var HAN=/[一-鿿]/;
 function segText(t){
@@ -2815,12 +2842,23 @@ function copyXhsQ(b){var t=document.getElementById('xhs-q').textContent;
   try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,fallback);return;}}catch(e){}
   fallback();}
 function speak(word){
+  if(typeof PhraseLab!=='undefined'&&PhraseLab){PhraseLab.stop();if(PhraseLab.isPhrase(word)){PhraseLab.read(word);return Promise.resolve();}}
   word=String(word||'').trim();
   if(!word)return Promise.resolve();
   var token=++audTok,voice=VOICE;
   if(audCur)audCur.pause();
+  var sg=guideFor(COURSE);
+  if(!sg.byText.has(word))sg=[1,2,3].map(guideFor).find(g=>g.byText.has(word));
+  if(sg){
+    return sg.clip(word,voice).then(function(src){return playPronunciation(src,token,false);})
+      .catch(function(){if(token===audTok)toast('这句配音暂时无法播放。','This sentence is temporarily unavailable.');});
+  }
   if(location.protocol==='file:'){
-    toast('请通过网站地址打开，再使用 AI 点读。','Open the course through its web address to listen.');
+    if(window.WATCH_LOCAL_AUDIO&&WATCH_LOCAL_AUDIO[voice][word]){
+      return playPronunciation(WATCH_LOCAL_AUDIO[voice][word],token,false).catch(function(){if(token===audTok)toast('请再点一次播放。','Tap to retry.');});
+    }
+    if(window.speechSynthesis&&window.SpeechSynthesisUtterance)PhraseLab.read(word);
+    else toast('设备没有中文语音，请用本机预览地址打开。','Use the local preview to play the recorded audio.');
     return Promise.resolve();
   }
   return packedPronunciation(word,voice).then(function(url){
@@ -2857,7 +2895,7 @@ function openVocab(sp){
   document.querySelectorAll('.vw.act').forEach(function(x){x.classList.remove('act');});sp.classList.add('act');
 }
 function closeVocab(){var p=document.getElementById('vpop');if(p)p.hidden=true;document.querySelectorAll('.vw.act').forEach(function(x){x.classList.remove('act');});}
-function toggleSaveWord(w,btn){var L=vocabSaved(),i=L.indexOf(w);if(i>=0)L.splice(i,1);else L.unshift(w);save();
+function toggleSaveWord(w,btn){var L=vocabSaved(),i=L.indexOf(w);if(i>=0){L.splice(i,1);if(S.listenSources)delete S.listenSources[w];}else L.unshift(w);save();
   if(btn){var on=L.indexOf(w)>=0;btn.classList.toggle('on',on);btn.textContent=on?'★ 已加入生词本':'☆ 加入生词本 Save to my words';}
   if(document.getElementById('s-vocab').classList.contains('on'))renderVocab();}
 document.addEventListener('click',function(e){
@@ -2890,23 +2928,25 @@ function setLookup(on){lookupOn=on;try{localStorage.setItem('navcsm-lookup',on?'
 
 // ── VOCABULARY & GRAMMAR LIST ─────────────────────────────────
 var vocabTab='mine';
+function setVocabHome(){vocabTab='mine';goVocab();}
 function goVocab(){document.getElementById('lvbadge').textContent='生词本 Vocabulary';renderVocab();show('s-vocab');}
 function setVocabTab(t){vocabTab=t;renderVocab();}
 function vRowMine(v){
   return '<div class="v-row"><button type="button" class="v-say" aria-label="读 '+esc(v.w)+'" onclick="speak(\''+v.w+'\')">'+esc(v.w)+'</button><div class="v-body"><div class="v-py">'+esc(v.py)+'</div><div class="v-en">'+esc(v.en||'—')+'</div></div>'
-   +'<button type="button" class="v-act ok" onclick="vLearned(\''+v.w+'\')">✓ 学会了 <span>Learned</span></button><button type="button" class="v-del" aria-label="删除 Delete" onclick="vDel(\''+v.w+'\')">✕</button></div>';}
+   +'<button type="button" class="v-act ok" onclick="vLearned(\''+v.w+'\')">✓ 学会了 <span>Learned</span></button><button type="button" class="v-del" aria-label="删除 Delete" onclick="vDel(\''+v.w+'\')">✕</button></div>'+Study.source(v.w);}
 function vLearned(w){dayLearn(w);var L=vocabSaved(),i=L.indexOf(w);if(i>=0)L.splice(i,1);S.learnedW=S.learnedW||[];if(S.learnedW.indexOf(w)<0)S.learnedW.unshift(w);logEv('learned',w);save();renderVocab();toast('学会了「'+w+'」！','Learned: '+w);}
-function vDel(w){var L=vocabSaved(),i=L.indexOf(w);if(i>=0)L.splice(i,1);save();renderVocab();}
+function vDel(w){if(S.listenSources)delete S.listenSources[w];var L=vocabSaved(),i=L.indexOf(w);if(i>=0)L.splice(i,1);save();renderVocab();}
 function vBack(w){var i=(S.learnedW||[]).indexOf(w);if(i>=0)S.learnedW.splice(i,1);var L=vocabSaved();if(L.indexOf(w)<0)L.unshift(w);save();renderVocab();}
 function vRow(v){var on=vocabSaved().indexOf(v.w)>=0;
   return '<div class="v-row"><button type="button" class="v-say" aria-label="读 '+esc(v.w)+'" onclick="speak(\''+v.w+'\')">'+esc(v.w)+'</button><div class="v-body"><div class="v-py">'+esc(v.py)+'</div><div class="v-en">'+esc(v.en||'—')+'</div></div>'
    +'<button type="button" class="v-star'+(on?' on':'')+'" aria-label="'+(on?'移出生词本':'加入生词本')+'" onclick="toggleSaveWord(\''+v.w+'\')">'+(on?'★':'☆')+'</button></div>';}
 function renderVocab(){
+  PhraseLab.vocabAction();
   ['mine','all','grammar','spoken'].forEach(function(t){var b=document.getElementById('vt-'+t);b.classList.toggle('on',t===vocabTab);b.setAttribute('aria-selected',t===vocabTab?'true':'false');});
   var h='';
   if(vocabTab==='mine'){
     var saved=vocabSaved().filter(hasWord),lw=(S.learnedW||[]).filter(hasWord);
-    h+='<div class="v-sec">★ 我的生词 My words ('+saved.length+')</div>'+(saved.length?saved.map(function(w){return vRowMine(getEntry(w));}).join(''):'<div class="f-empty">还没有生词。点任何一个词，再点「☆」。<br>No words yet — tap any word, then ☆.</div>')
+    h+='<div class="v-sec">★ 我的生词 My words ('+saved.length+')</div>'+(saved.length?saved.map(function(w){return vRowMine(Study.savedEntry(w));}).join(''):'<div class="f-empty">还没有生词。点任何一个词，再点「☆」。<br>No words yet — tap any word, then ☆.</div>')
       +(lw.length?'<details class="v-learned"><summary>✓ 已学会 Learned ('+lw.length+')</summary>'+lw.map(function(w){var v=getEntry(w);return '<div class="v-row"><button type="button" class="v-say" onclick="speak(\''+v.w+'\')">'+esc(v.w)+'</button><div class="v-body"><div class="v-py">'+esc(v.py)+'</div><div class="v-en">'+esc(v.en||'—')+'</div></div><button type="button" class="v-act" onclick="vBack(\''+v.w+'\')">↩ 放回 <span>Put back</span></button></div>';}).join('')+'</details>':'');
   } else if(vocabTab==='all'){
     h+='<div class="v-note">老师挑出来的重要词。点 ☆ 可以加进你的生词本。 Key words picked by your teacher — tap ☆ to add one to your list.</div>';
@@ -2926,14 +2966,14 @@ var TOURS={
  ],
  's-home':[
   {sel:null,cn:'欢迎！这个网站带你一步步学会看懂、发帖、评论小红书。我们花 20 秒看看怎么用。',en:'Welcome! This site takes you step by step to learn to read, post and comment on Xiaohongshu. Let\u0027s take 20 seconds to see how to use it.'},
-  {sel:'#home-start',cn:'看完介绍，点这里开始学习。',en:'After reading the introduction, tap here to start learning.'},
+  {sel:'#home-start',cn:'点这里开始学习，或继续上次的课程。',en:'Start here or pick up where you left off.'},
   {sel:'#en-tbtn',cn:'看不懂的时候，点「EN」，整页都会显示英文。',en:'When you don\u0027t understand, tap “EN” and the whole page will show English.'},
-  {sel:'#tabbar',cn:'底部可以切换「学习」「练习」「我的」。',en:'At the bottom you can switch between “学习” (Learn), “练习” (Practice) and “我的” (Me).'}
+  {sel:'#tabbar',cn:'底部可以切换学习、发现、练习和我的。',en:'At the bottom you can switch between “学习” (Learn), “发现” (Discover), “练习” (Practice) and “我的” (Me).'}
  ],
  hub:[
   {sel:'#hb-cont',cn:'点这里，接着上次的地方学。',en:'Tap here to continue from where you stopped last time.'},
   {sel:'#hub-cards',cn:'课程按顺序排好。点一课，看里面的任务。',en:'The lessons are in order. Tap a lesson to see its tasks.'},
-  {sel:'#tabbar',cn:'学习、练习、我的：学课程、练单词、看进度。',en:'Learn, Practice, Me: study lessons, practise words, check progress.'},
+  {sel:'#tabbar',cn:'学习看课程，发现看真实帖子，练习找表达，我的看作品。',en:'Learn, Discover, Practice and Me are always within reach.'},
   {sel:'#en-tbtn',cn:'看不懂的时候，点 EN 显示英文。',en:'When you don\u0027t understand, tap EN to show English.'}
  ],
  's-quiz':[
@@ -2970,8 +3010,8 @@ var TOURS={
 var tourState=null;
 function toursDone(){try{return JSON.parse(localStorage.getItem('navcsm-tours')||'{}');}catch(e){return {};}}
 function markTour(k){var d=toursDone();d[k]=1;try{localStorage.setItem('navcsm-tours',JSON.stringify(d));}catch(e){}}
-function maybeTour(id){var k=(id==='s-hub')?'hub':id;var pg=(typeof PG!=='undefined'&&PG[id])||0,dk=k+(pg?'@'+pg:'');if(!TOURS[k]||toursDone()[dk]||toursDone().all)return;setTimeout(function(){if((document.querySelector('.screen.on')||{}).id===id&&((PG[id]||0)===pg)&&!tourState){startTour(k);if(tourState)tourState.dk=dk;}},500);}
-function helpTour(){var id=(document.querySelector('.screen.on')||{}).id;var k=(id==='s-hub')?'hub':id;startTour(TOURS[k]?k:'hub');}
+function maybeTour(id){if(S.quiet||document.querySelector("dialog[open]"))return;if(['s-home','s-hub','s-video-hub','s-discover','s-post'].includes(id))return;var k=(id==='s-hub')?'hub':id;var pg=(typeof PG!=='undefined'&&PG[id])||0,dk=k+(pg?'@'+pg:'');if(!TOURS[k]||toursDone()[dk]||toursDone().all)return;setTimeout(function(){if((document.querySelector('.screen.on')||{}).id===id&&((PG[id]||0)===pg)&&!tourState&&!Study.isOpen()){startTour(k);if(tourState)tourState.dk=dk;}},500);}
+function helpTour(){var id=(document.querySelector('.screen.on')||{}).id;var k=(id==='s-hub')?'hub':id;if(TOURS[k])startTour(k);else guideToggle();}
 function startTour(k){
   var steps=TOURS[k].filter(function(st){if(!st.sel)return true;var el=document.querySelector(st.sel);return el&&el.offsetParent!==null;});
   if(!steps.length)return;
@@ -3097,7 +3137,7 @@ function goSpoken(){vocabTab='spoken';goVocab();}
 // ── ENGLISH HINTS (hidden by default) ─────────────────────────
 var showEn=false;try{showEn=localStorage.getItem('navcsm-en')==='1';}catch(e){}
 var EN_SPLIT_SEL='button,.chip,.inslbl,.pf-label,.watch-n,.dim-title,.sec-title,.ws,label,.pr-ask,.gm-opt-l,.wb-ph,.wb-cap,.wb-plan-h,.pr-new,.pr-done-t,.pr-next,.sec-sub,.pf-hint,.tc-body,.pg-hd,.hb-unit,.units-sub,.pr-sheet small,.wb-nexthint,.dc-more,.fc-exh,.fc-reveal,.fc-tag,.wb-cnt,p,h1,h2,h3,h4,li,.hint,.note';
-var EN_SPLIT_SKIP='#vpop,.danmu-wrap,.lk-card,.v-row,.sp-card,.en-auto,.en-txt,.en-tog,.tbar-btn,.vw,.sc-zh,.rd-msg,.f-text,.opt,.pr-opt,.mt4-b,.bd-t,.cd-w,.cd-en,.fc-w,.fc-zh,.fc-mean,.wk-text,.mode-q,textarea,input,.ps-a,.pr-line,.pr-ex,.pr-tf-en,.bd-en,.sc-en,.lk-b,.f-body,.rp-opt';
+var EN_SPLIT_SKIP='.rw,.px-zone,.folio,#vs-dialog,.vs-entry,.vs-source,#vpop,.danmu-wrap,.lk-card,.v-row,.sp-card,.en-auto,.en-txt,.en-tog,.tbar-btn,.vw,.sc-zh,.rd-msg,.f-text,.opt,.pr-opt,.mt4-b,.bd-t,.cd-w,.cd-en,.fc-w,.fc-zh,.fc-mean,.wk-text,.mode-q,textarea,input,.ps-a,.pr-line,.pr-ex,.pr-tf-en,.bd-en,.sc-en,.lk-b,.f-body,.rp-opt';
 var EN_TONE=/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/;
 var ENSEEN=new WeakMap(),TXSEEN=new WeakMap(),SPSEEN=new WeakMap(),VWSEEN=new WeakMap();   // perf: remember what has already been scanned, so repeat scans skip it
 function splitAll(root){var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
@@ -3136,7 +3176,7 @@ var TAB_SCREENS=['s-home','s-units','s-hub','s-vocab','s-report'];
 function updateTabbar(id){
   document.body.classList.add('tabbar-on');
   var sc=document.getElementById(id);document.body.classList.toggle('task-on',!!(sc&&sc.classList.contains('task-scr')));
-  var hid=id==='s-report'?'s-report':(['s-prac','s-vocab','s-paste'].indexOf(id)>=0?'s-prac':'s-hub');renderTaskNav(id);document.querySelectorAll('#tabbar .tab').forEach(function(t){var a=t.getAttribute('data-scr')===hid;t.classList.toggle('on',a);if(a)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
+  var hid=(['s-discover','s-video','s-chall','s-weekly'].includes(id)&&(id==='s-discover'||discoveryParent==='s-discover'))?'s-discover':id==='s-report'?'s-report':(['s-prac','s-vocab','s-paste'].indexOf(id)>=0?'s-prac':'s-hub');renderTaskNav(id);document.querySelectorAll('#tabbar .tab').forEach(function(t){var a=t.getAttribute('data-scr')===hid;t.classList.toggle('on',a);if(a)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
 }
 
 // ── LESSON 1 · WORD GAMES (连连看 / 钓鱼 / 黄金矿工) ─────────────
@@ -3274,6 +3314,7 @@ function goldDone(){if(!gm||gm.ended)return;gm.ended=true;gmEnd({emo:gm.ok>=6?'�
 // ══ 练习 tab ══
 function goPrac(){renderPrac();show('s-prac');}
 function renderPrac(){
+  document.getElementById('rw-lab').innerHTML=rwLink('bubbles','找表达','Phrase bank','PhraseLab.bank()');
   document.getElementById('prac-wb').innerHTML=wbHtml(true);
   var nm=prMistakes().length,mw=vocabSaved().length;
   document.getElementById('prac-tools').innerHTML=
@@ -3282,7 +3323,7 @@ function renderPrac(){
     +'<button type="button" class="mk-tool'+(nm?'':' off')+'" onclick="'+(nm?'prDeck=\'m\';S.book=\'m\';save();wbStart()':'olEmpty(\'没有错题！奥莉都无聊得睡着了 Zzz\',\'No mistakes yet — Ollie got so bored she fell asleep.\')')+'"><span class="ic" style="background:#F6EFEA;color:#CA5C31">'+ico('cards',20)+'</span><b>错题本'+(nm?' · '+nm:'')+'</b><small>Mistakes</small></button>';
   document.getElementById('prac-list').innerHTML=
      '<button type="button" onclick="browseCards()">'+ico('book',20)+'<span>单词列表 <i>Word list</i></span><em>›</em></button>'
-    +'<button type="button" onclick="goVocab()">'+ico('pen',20)+'<span>我的生词 <i>My words</i></span><em>'+mw+' ›</em></button>'
+    +'<button type="button" onclick="setVocabHome()">'+ico('pen',20)+'<span>我的生词 <i>My words</i></span><em>'+mw+' ›</em></button>'
     +'<button type="button" onclick="wbStats()">'+ico('steps',20)+'<span>进度统计 <i>Progress</i></span><em>›</em></button>'
     +'<button type="button" onclick="wbSettings()">'+ico('tiles',20)+'<span>学习设置 <i>Settings</i></span><em>'+(prStyle()==='card'?'卡片 Cards':'测验 Quiz')+' ›</em></button>';
   scheduleWrap();}
@@ -3312,7 +3353,7 @@ function loadContent(){if(location.protocol==='file:')return;
   fetch('content.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
     if(j.weekly&&j.weekly.length)WEEKLY=j.weekly;if(j.videos)VIDEOS=j.videos;syncVideos();if(j.challenges&&j.challenges.length)CHALLENGES=j.challenges;
     if(j.padlet)PADLET_URL=j.padlet;if(j.audio)EXTRA_AUD=j.audio;if(j.audioPack&&j.audioPack.file)EXTRA_PACK=j.audioPack;if(j.submitUrl!=null)CONFIG.submitUrl=j.submitUrl;if(j.classBest!==undefined)CONFIG.classBest=j.classBest;
-    var cur=(document.querySelector('.screen.on')||{}).id;if(cur==='s-hub')renderHub();if(cur==='s-video-hub')renderChallengeVideoHub();if(cur==='s-prac')renderPrac();if(cur==='s-cards'&&!prRound&&!document.getElementById('pr-home').hidden)prHome();appBadge();
+    var cur=(document.querySelector('.screen.on')||{}).id;if(cur==='s-hub')renderHub();if(cur==='s-video-hub')renderChallengeVideoHub();if(cur==='s-prac')renderPrac();if(cur==='s-discover')renderDiscover();if(cur==='s-home')renderLanding();if(cur==='s-cards'&&!prRound&&!document.getElementById('pr-home').hidden)prHome();appBadge();
   }).catch(function(){});}
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function started(x){return x.start&&x.start<=ymd(new Date());}
@@ -3352,8 +3393,8 @@ function renderWeekly(){var w=wkCur,st=wkState(w.id),L=weeklyNow(),idx=L.indexOf
     +(pk!=null?'<div class="rd-fb '+(pk===q.ans?'ok':'no')+'">'+(pk===q.ans?'🎉 答对了！ <span>Correct!</span>':'💡 答案 <span>Answer</span>：'+esc(q.opts[q.ans][0]))+'</div>':'')+'</div>';
   // 3 comment
   h+='<div class="wk-step"><div class="wk-sh"><span>3</span>轮到你评论 <i>Your turn to comment</i></div><div class="wk-task" data-en="'+escAttr(w.task.en)+'">'+esc(w.task.zh)+'</div>'
-    +(w.task.hint?'<div class="wk-hint">例子 e.g.：'+esc(w.task.hint)+'</div>':'')
-    +'<textarea class="ps-in" id="wk-c" rows="3" placeholder="写你的评论 Write your comment" oninput="wkState(wkCur.id).c=this.value;save()">'+esc(st.c||'')+'</textarea>';
+    +(w.task.hint?'<details class="wk-hint"><summary>看示例 · See an example</summary>'+esc(w.task.hint)+'</details>':'')
+    +'<button type="button" class="rw rw-entry" onclick="PhraseLab.bank(\'wk-c\')">找表达 · Phrase bank ↗</button><textarea class="ps-in" id="wk-c" rows="3" placeholder="写你的评论 Write your comment" oninput="wkState(wkCur.id).c=this.value;save()">'+esc(st.c||'')+'</textarea>';
   if(st.done)h+='<div class="wk-done">🎉 这周的帖子完成了！ <span>Done for this week!</span></div><div class="wk-links"><button type="button" class="sbtn" onclick="wkCopy(this)">📋 复制我的评论 Copy</button>'
     +'<a class="sbtn" href="'+escAttr(w.link||VIDEO_URL)+'" target="_blank" rel="noopener">去原帖评论 Comment on the post ↗</a>'+(PADLET_URL?'<a class="sbtn" href="'+escAttr(PADLET_URL)+'" target="_blank" rel="noopener">或发到班级墙 Or post on the class wall ↗</a>':'')+'</div>';
   else h+='<button type="button" class="pbtn" onclick="wkFinish()">完成 <span>Done</span> ✓</button>';
@@ -3442,7 +3483,7 @@ function renderPsMine(){var L=vocabSaved().filter(function(w){return getEntry(w)
 // badges
 var BADGES=[
  ['watch','🎬','看完视频','Watched the video',function(){return !!S.videoSeen;}],
- ['read','📖','读完字幕','Read the script',function(){return !!S.scriptSeen;}],
+ ['read','📖','完成听读','Listen and read',function(){return !!S.scriptSeen;}],
  ['s3','🔥','连续 3 天','3-day streak',function(){return (S.prBest||0)>=3;}],
  ['s7','🔥','连续 7 天','7-day streak',function(){return (S.prBest||0)>=7;}],
  ['game','🎮','玩过游戏','Played a game',function(){return !!S.gamesDone;}],
@@ -3464,13 +3505,12 @@ function tabDot(){var t=document.querySelector('#tabbar .tab[data-scr="s-report"
 // my progress (on 我的)
 function progHtml(){var r=srs(),kw=0,kp=0;L1_WORDS.forEach(function(w,i){if(r[KP+'w'+i]&&r[KP+'w'+i].b>=1)kw++;});L1_PATS.forEach(function(p,i){if(r[KP+'p'+i]&&r[KP+'p'+i].b>=1)kp++;});
   var tot=L1_WORDS.length+L1_PATS.length,pct=Math.round((kw+kp)/tot*100),deg=pct*3.6;
-  var can=[[!!(S.videoSeen&&S.scriptSeen),'我能听懂、读懂一条挑战类视频','I can follow a challenge video'],[stagingDone(),'我能说出挑战类视频的几个阶段','I can name the stages of a challenge video'],
-    [!!S.postDone,'我能发一条结构完整的视频笔记','I can post a well-built video note'],[!!(S.formDone||S.commentChecked),'我能写一条得体的评论和回复','I can write a fitting comment and reply'],[chDoneCount()>=1,'我能在真的小红书上互动','I can take part on the real Xiaohongshu']];
-  var h='<div class="me-card"><div class="me-top"><div class="me-ring" style="background:conic-gradient(#D28440 '+deg+'deg,#F8EBDF 0)"><div><b>'+pct+'%</b><small>重点表达<br><span class="en-x">Key expressions</span></small></div></div>'
+
+  var h='<div class="me-card"><div class="rw-overview-title">视频 '+COURSE+' · '+esc(rwTitles[COURSE])+'</div><div class="me-top"><div class="me-ring" style="background:conic-gradient(#D28440 '+deg+'deg,#F8EBDF 0)"><div><b>'+pct+'%</b><small>重点表达<br><span class="en-x">Key expressions</span></small></div></div>'
     +'<div class="me-nums"><div><b>'+kw+'<i>/'+L1_WORDS.length+'</i></b><span>重点词 Key words</span></div><div><b>'+kp+'<i>/'+L1_PATS.length+'</i></b><span>句式 Patterns</span></div><div><b>'+vocabSaved().length+'</b><span>我的生词 My words</span></div>'
     +'<div><b>🔥 '+prStreak()+'</b><span>连续天数 Day streak</span></div></div></div>'
 +'</div>';
-  h+='<div class="me-card"><div class="me-k">我现在能…… <span>I can now…</span></div>'+can.map(function(c){return '<div class="me-can'+(c[0]?' ok':'')+'"><span>'+(c[0]?'✓':'')+'</span><div>'+c[1]+'<small>'+c[2]+'</small></div></div>';}).join('')+'</div>';
+  h+=rwEvidence();
   if(BADGES_ON)h+='<div class="me-card"><div class="me-k">徽章 <span>Badges · '+(S.badges||[]).length+'/'+BADGES.length+'</span></div><div class="bd-grid">'
     +BADGES.map(function(b){var got=(S.badges||[]).indexOf(b[0])>=0;return '<div class="bd'+(got?' got':'')+'"><span>'+b[1]+'</span><b>'+b[2]+'</b><small>'+b[3]+'</small></div>';}).join('')+'</div></div>';
   return h;}
@@ -3523,7 +3563,7 @@ function shRec(n){var L=scLine(n);if(!L)return;
     var box=document.getElementById('shb-'+n);if(box)box.innerHTML='<div class="sh-live">● 正在录音，说完点 ⏹ <span>Recording — tap ⏹ when done</span></div>';
   }).catch(function(){toast('需要允许使用麦克风才能跟读','You need to allow the microphone to read along');});}
 function shShow(n){var box=document.getElementById('shb-'+n);if(!box)return;
-  box.innerHTML='<div class="sh-row"><button type="button" class="sh-p" onclick="scSay('+n+')">🔊 原声 <span>Original</span></button>'
+  box.innerHTML='<div class="sh-row"><button type="button" class="sh-p" onclick="scSay('+n+')">🔊 示范 <span>Model</span></button>'
     +'<button type="button" class="sh-p me" onclick="shPlay('+n+')">▶ 我的 <span>Mine</span></button>'
     +'<button type="button" class="sh-p" onclick="shRec('+n+')">🎤 再录 <span>Again</span></button></div>';}
 // ── PRONUNCIATION SCORE (Azure pronunciation assessment via the course server) ──
@@ -3727,7 +3767,7 @@ function vidItems(){var out=[];vidList().forEach(function(v){
     out.push({k:v.id+'w'+i,t:'w',vid:v.id,zh:w[0],py:w[1],en:w[2],ex:ex});});
   (v.patterns||[]).forEach(function(p,i){out.push({k:v.id+'p'+i,t:'p',vid:v.id,zh:p.zh,py:'',en:p.en,ex:p.ex?{zh:p.ex,en:p.ex_en||'',vid:v.id}:null,frags:p.frags||String(p.zh).split(/……|…/).filter(Boolean)});});});
   return out;}
-function lineOf(x){if(x.ex)return x.ex;return x.line?scLine(x.line):null;}
+function lineOf(x){if(x.ex)return x.ex;return x.line?rdExample(x.line,x.frags?x.frags[0]:x.zh):null;}
 function lineMk(L){return L.plain?esc(L.zh):L.vid?vidMk(L.zh,L.vid):scMarkup(L.n,L.zh);}
 function vidMk(zh,id){var v=VIDEOS.filter(function(x){return x.id===id;})[0],marks=new Array(zh.length).fill('');if(!v)return esc(zh);var R=srs();
   (v.words||[]).forEach(function(w,wi){var c=(R[id+'w'+wi]&&R[id+'w'+wi].b>=1)?'kw ok':'kw',i=zh.indexOf(w[0]);while(i>=0){for(var k=0;k<w[0].length;k++)marks[i+k]=marks[i+k]||c;i=zh.indexOf(w[0],i+w[0].length);}});
@@ -3739,22 +3779,7 @@ function vtOpen(t){try{return (JSON.parse(sessionStorage.getItem('navcsm-vt')||'
 function vtSave(el){try{var o=JSON.parse(sessionStorage.getItem('navcsm-vt')||'{}');o[el.getAttribute('data-t')]=el.open;sessionStorage.setItem('navcsm-vt',JSON.stringify(o));}catch(e){}}
 var VD_CN=['','一','二','三','四'];
 function coreVid(n){return vidList().filter(function(v){return v.core===n;})[0];}
-function coreCard(n,t,ten){var v=COURSES[n];
-  return '<article class="core-video-card'+(v?' active':'')+'"><div class="core-video-top"><span class="core-video-num">0'+n+'</span><div><h3>精讲视频'+VD_CN[n]+'<span class="en-x uv-en">In-depth video '+n+'</span></h3><p>'+(v?esc(v.title)+' · '+esc(v.creator):t+' · 内容制作中<span class="en-x uv-en">'+ten+' · In production</span>')+'</p></div></div>'
-    +(v?'<button type="button" onclick="openCourse('+n+')">进入课程 →</button>':'<button type="button" disabled>即将开放</button>')+'</article>';}
-function unitCardHtml(){var r=unitReady()||TEACHER,n=unitCount(),pg=unitProgress();
-  return '<article class="unit-proj-card'+(r?' ready':'')+'"><div class="core-video-top"><span class="core-video-num">'+ico(r?'cloud':'lock',20,1.9)+'</span><div><h3>单元任务 · 发帖和评论<span class="en-x uv-en">Unit project: post &amp; comment</span></h3><p>'
-    +(r?'比较三个视频，规划并发你自己的挑战视频，再写评论。已完成 '+pg[0]+' / '+pg[1]+'<span class="en-x uv-en">Compare the three videos, plan and post your own challenge video, then comment. '+pg[0]+' / '+pg[1]+' done</span>'
-       :'学完三个精讲视频的 Lesson 1–3 以后开放。已完成 '+n+' / 3<span class="en-x uv-en">Opens after Lessons 1–3 of all three videos. '+n+' / 3 done</span>')
-    +'</p><div class="up-dots">'+[1,2,3].map(function(k){return '<i class="'+(vidFin(k)?'on':'')+'">'+VD_CN[k]+'</i>';}).join('')+'</div></div></div>'
-    +'<button type="button" onclick="openUnitProject()">'+(r?(pg[0]?'继续 →':'开始 →'):'看看任务 →')+'</button></article>';}
-function renderChallengeVideoHub(){var box=document.getElementById('challenge-video-content');if(!box)return;var list=vidList().filter(function(v){return !v.core;});
-  var vCard=function(v,i){var done=vidDone(v.id);return '<article class="textbook-video-card"><span class="tv-icon">▶</span><div class="tv-info"><b>'+esc(v.title||('更多视频 '+(i+1)))+'</b><small>'+esc(v.creator||'更多视频 · 自主学习和练习')+(done?' · 已完成 ✓':'')+'</small></div><button type="button" onclick="goVideo(\''+escAttr(v.id)+'\')">'+(done?'复习':'开始')+' →</button></article>';};var TOPICS=[['food','中国美食','Chinese food'],['life','生活体验','Life experiences'],['custom','中国民俗','Chinese folk customs']];var extra=list.length?(function(){var h='',used={};TOPICS.forEach(function(T){var g=list.filter(function(v){return v.topic===T[0];});if(!g.length)return;g.forEach(function(v){used[v.id]=1;});h+='<details class="vt-group" data-t="'+T[0]+'"'+(vtOpen(T[0])?' open':'')+' ontoggle="vtSave(this)"><summary class="vt-head">'+T[1]+'<span class="en-x"> '+T[2]+'</span><small>'+g.length+' 个视频</small><i class="vt-chev" aria-hidden="true"></i></summary><div class="textbook-video-list">'+g.map(vCard).join('')+'</div></details>';});var rest=list.filter(function(v){return !used[v.id];});if(rest.length)h+='<div class="vt-group"><div class="textbook-video-list">'+rest.map(vCard).join('')+'</div></div>';return h;})():'<div class="textbook-empty">📚<br><b>更多视频会收录在这里</b><br>可以自己学习和练习，不影响主课进度。<span class="en-x uv-en">More videos will be collected here. Study and practice them on your own; they do not affect main-lesson progress.</span></div>';
-  box.innerHTML='<section class="unit-video-section"><div class="unit-video-head"><div><p>Unit 1 的主课视频。选择一条精讲视频，进入语言基础课程页面。<span class="en-x uv-en">Unit 1 main-lesson videos. Choose an in-depth video to enter the language basics lesson page.</span></p></div>'+olPeekButtonHtml()+'</div><div class="core-video-grid">'
-    +'<article class="core-video-card active"><div class="core-video-top"><span class="core-video-num">01</span><div><h3>精讲视频一<span class="en-x uv-en">In-depth video 1</span></h3><p>已开放 · 点击进入语言基础课程。<span class="en-x uv-en">Open · Tap to enter the language basics lesson.</span></p></div></div><button type="button" onclick="openGuidedVideo()">进入课程 →</button></article>'
-    +coreCard(2,'一周只嗦粉，外国人受得了吗？','Only rice noodles for a week: can a foreigner take it?')
-    +coreCard(3,'用 100 块逛德国超市','A German supermarket on 100 yuan')+'</div>'+unitCardHtml()
-    +'<section class="textbook-section"><div class="video-shelf-title">更多视频<span>自主学习和练习</span><span class="en-x"> More videos</span></div><p class="textbook-note">其他视频可以自己学习和练习，不影响主课进度。<span class="en-x uv-en">Other videos can be studied and practiced on your own; they do not affect main-lesson progress.</span></p><div class="vt-wrap">'+extra+'</div></section></section>';if(typeof enBtnCheck==='function')enBtnCheck();}
+function renderChallengeVideoHub(){renderCatalog();}
 function goVideo(id){var v=vidList().filter(function(x){return x.id===id;})[0];if(!v)return;vdCur=v;var st=vidState(id);vdStep=Math.min(st.step||0,VD_STEPS.length-1);setLvBadge(0);renderVideo();show('s-video');logEv('video',id);}
 function vdGo(n){vdStep=Math.max(0,Math.min(n,VD_STEPS.length-1));var st=vidState(vdCur.id);st.step=vdStep;if(vdStep>0)st.seen=true;save();renderVideo();window.scrollTo(0,0);hbRefresh();}
 function renderVideo(){var v=vdCur,st=vidState(v.id),i=vidList().indexOf(v),h='',lite=!(v.lines&&v.lines.length),STP=lite?[['看视频','Watch'],['想一想','Think']]:VD_STEPS;if(lite&&vdStep>1)vdStep=1;var sx=lite&&vdStep>=1?4:vdStep;
@@ -3784,18 +3809,18 @@ function renderVideo(){var v=vdCur,st=vidState(v.id),i=vidList().indexOf(v),h=''
     h+=qs.map(function(q,k){var pk=st.q[k];return '<div class="wk-step"><div class="vd-qk">'+({genre:'结构 Structure',vocab:'词汇 Words',grammar:'语法 Grammar',mode:'听到·读到·看到 Hear·read·see'}[q.type]||'问题 Question')+'</div><div class="rd-q" data-en="'+escAttr(q.en||'')+'">'+esc(q.zh)+'</div><div class="rd-opts">'
       +q.opts.map(function(o,j){return '<button type="button" class="rd-opt'+(pk!=null?(j===q.ans?' ok':(j===pk?' no':' dim')):'')+'"'+(pk!=null?' disabled':'')+' onclick="vdPick('+k+','+j+')">'+esc(o[0])+(pk!=null&&o[1]?'<small class="wk-oe">'+esc(o[1])+'</small>':'')+'</button>';}).join('')+'</div>'
       +(pk!=null&&q.why?'<div class="vd-why" data-en="'+escAttr(q.why_en||'')+'">'+(pk===q.ans?'🎉 ':'💡 ')+esc(q.why)+'</div>':'')+'</div>';}).join('');
-    if(vidDone(v.id))h+='<div class="wk-done">🎉 这条视频完成了！ <span>Video done!</span></div><button type="button" class="pbtn" onclick="goChallengeVideos()">返回视频目录 <span>Back to video list</span> →</button>';}
+    if(vidDone(v.id))h+='<div class="wk-done">🎉 这条视频完成了！ <span>Video done!</span></div><button type="button" class="pbtn" onclick="goDiscover(true)">返回发现 <span>Back to Discover</span> →</button>';}
   var b=document.getElementById('vd-body');b.innerHTML=h;addEnToggles(b);scheduleWrap();}
 function vdPick(k,j){var st=vidState(vdCur.id);st.q=st.q||{};if(st.q[k]!=null)return;st.q[k]=j;var q=vdCur.questions[k];
   if(j===q.ans){fxJudge(true);var d=prToday();d.xp+=5;S.xp=(S.xp||0)+5;}else fxJudge(false);prBumpStreak();save();renderVideo();renderHub();}
 
 // ── TASK NAV: every task can go to the previous or next task, or back to this unit's home ──
 var SCR_KEY={'s-l1':'watch','s-script':'script','s-cards':'cards','s-games':'games','s-quiz':'quiz','s-staging':'stage','s-staging-summary':'stage','s-modes':'modes','s-choices':'choices',
-  's-l2':'read','s-likes':'read','s-cmp':'cmp','s-postintro':'anat','s-plan':'plan','s-post':'post','s-write':'write','s-reply':'write','s-peer':'peer','s-write-summary':'peer','s-aud':'aud'};
+  's-l2':'read','s-likes':'likes','s-cmp':'cmp','s-postintro':'anat','s-plan':'plan','s-post':'post','s-write':'write','s-reply':'write','s-peer':'peer','s-write-summary':'review','s-aud':'aud'};
 function scrTask(id){var k=SCR_KEY[id];if(!k)return null;for(var a=0;a<PATH.length;a++)for(var b=0;b<PATH[a].tasks.length;b++)if(PATH[a].tasks[b].k===k)return [a,b];return null;}
 var SCR_TASK=new Proxy({},{get:function(_,id){return scrTask(id);}});
 function flatTasks(){var a=[];PATH.forEach(function(lv,x){lv.tasks.forEach(function(t,y){a.push([x,y]);});});return a;}
-function curTaskIdx(id){var m=SCR_TASK[id];if(id==='s-video'&&vdCur){var a=PATH[1].tasks.map(function(t){return t.k;}).indexOf('vid-'+vdCur.id);m=a>=0?[1,a]:null;}if(!m)return -1;var f=flatTasks();for(var i=0;i<f.length;i++)if(f[i][0]===m[0]&&f[i][1]===m[1])return i;return -1;}
+function curTaskIdx(id){if((id==='s-games'||id==='s-cards')&&NAV_ROOT==='s-prac')return -1;var m=SCR_TASK[id];if(id==='s-video'&&vdCur&&PATH[1]){var a=PATH[1].tasks.map(function(t){return t.k;}).indexOf('vid-'+vdCur.id);m=a>=0?[1,a]:null;}if(!m)return -1;var f=flatTasks();for(var i=0;i<f.length;i++)if(f[i][0]===m[0]&&f[i][1]===m[1])return i;return -1;}
 var TN_L='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
     TN_R='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>',
     TN_H='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>';
@@ -3803,12 +3828,12 @@ function renderTaskNav(id){var nav=document.getElementById('tasknav');if(!nav)re
   var f0=flatTasks(),m=f0[i],t0=PATH[m[0]].tasks[m[1]];S.visit=S.visit||{};if(!S.visit[t0.k]){S.visit[t0.k]=1;save();}
   var f=flatTasks(),p=f[i-1],n=f[i+1],T=function(x){return PATH[x[0]].tasks[x[1]];};
   nav.innerHTML='<button type="button" class="tn-b tn-prev"'+(p?'':' disabled')+' onclick="taskStep(-1)">'+TN_L+'<span><small>上一个 Previous</small><b>'+(p?esc(T(p).n):'—')+'</b></span></button>'
-    +'<button type="button" class="tn-home" onclick="backToHub()" aria-label="单元首页 Unit home">'+TN_H+'<small>单元首页</small></button>'
-    +'<button type="button" class="tn-b tn-next'+(t0.done()?' tn-ready':'')+'" onclick="taskStep(1)"><span><small>下一个 Next</small><b>'+(n?esc(T(n).n):'学习记录')+'</b></span>'+TN_R+'</button>';
+    +'<button type="button" class="tn-home" onclick="backToHub()" aria-label="任务列表 All tasks">'+TN_H+'<small>任务列表</small></button>'
+    +'<button type="button" class="tn-b tn-next'+(t0.done()?' tn-ready':'')+'" onclick="taskStep(1)"><span><small>下一个 Next</small><b>'+(n?esc(T(n).n):(UNIT_MODE?'项目回顾':'课程目录'))+'</b></span>'+TN_R+'</button>';
   if(!tdShow||tdShow.id!==id)tdShow={id:id,done:!!t0.done()};renderTaskHead(id,m);}
 var TASK_DO={
  's-l1':['先把视频完整看一遍，看完回来点下面的按钮。','Watch the whole video once, then come back and tap the button below.'],
- 's-script':['一句一句读：点「下一句」往下读，每段读完做一道小测验。','Read line by line: tap “Next line”; after each part, do a quick check.'],
+ 's-script':['听完一句自动暂停。点麦克风跟读，段末可做小测。','Listen one sentence at a time. Read it aloud, then try the quick check.'],
  's-cards':['练一练这条视频里的生词，练完一轮就可以去下一步。','Practise the words from this video. After one round you can go on.'],
  's-games':['选一个游戏玩一局，玩完点「下一个」。','Pick a game and play one round, then tap “Next”.'],
  's-quiz':['每题选一个答案，不确定可以回去看视频或文字稿。5 题都答完就完成了。','Choose one answer for each question; you can check the video or transcript. You are done when all 5 are answered.'],
@@ -3818,7 +3843,7 @@ var TASK_DO={
  's-cmp':['三个视频放在一起比：哪些一定有，哪些可以选。最后一题写下你的想法。','Compare the three videos: what every one has, and what is optional. Jot down your thoughts on the last one.'],
  's-choices':['每题选一个答案，看看博主为什么这样拍。最后一题是开放题，可以先写下想法，课上讨论。','Choose an answer for each question about the creator’s choices. The last one is open: jot down your thoughts for class.'],
  's-plan':['写下你的「不同」，选一个方向，定好成功标准。下面的提示写稿和拍视频时用得上。','Write down what makes you different, choose a direction, and set your success criteria. The tips below help when you write and film.'],
- 's-aud':['把你发帖前的想法和同学的真实评论对照，再选下次怎么改。','Compare what you hoped for with your classmates’ real comments, then choose what you would change.'],
+ 's-aud':['读一条同学的评论，想想对方看懂了什么。试着回复，或修改原帖中的一句话。','Read a classmate’s comment. What came across? Write a reply or revise one line in your post.'],
  's-postintro':['点一点铁蛋笔记的每个部分，看完点「下一步」。','Tap each part of Tiedan’s note, then tap “Next”.'],
  's-post':['按视频的阶段写好字幕稿，检查预览，再提交到班级墙。','Write your script stage by stage, check the preview, then submit it to the class wall.'],
  's-l2':['先读这一轮要找什么，点「开始」，再点 3 条对的弹幕。','Read what to find this round, tap “Start”, then tap 3 matching danmu.'],
@@ -3835,11 +3860,11 @@ function taskMiss(k){
   if(k==='choices'){var c=ccLeft();return ['还有 '+c+' 题没选',c+' left to choose'];}
   if(k==='plan')return ['还没填完 1–3 题','Questions 1–3 are not finished'];
   if(k==='modes'){var m=MODEQ.length-(S.modeVer===5&&S.modePicks?Object.keys(S.modePicks).length:0);return ['还有 '+m+' 题没选',m+' left to choose'];}
-  if(k==='script')return ['还没读完','You haven’t finished reading'];
+  if(k==='script')return ['还没完成听读','You haven’t finished listening and reading.'];
   return ['这一步还没做完','This step isn’t finished yet'];}
 var tdShow=null,tdSkipArm=0;
 function renderTaskHead(id,m){var sc=document.getElementById(id);if(!sc)return;var h=sc.querySelector(':scope > .task-head');
-  var L=PATH[m[0]],tx=TASK_DO[id];if(!tx){if(h)h.remove();return;}
+  var L=PATH[m[0]],tx=TASK_DO[id];setLvBadge(L.unit&&['write','peer','aud'].includes(L.tasks[m[1]].k)?3:L.lv);if(!tx){if(h)h.remove();return;}
   if(!h){h=document.createElement('div');h.className='task-head';var c=sc.querySelector(':scope > .chip');if(c)c.after(h);else sc.prepend(h);}
   var dots=L.tasks.map(function(t,j){return '<i class="'+(j===m[1]?'on':(t.done()?'ok':''))+'"></i>';}).join('');
   var tk=L.tasks[m[1]]||{};
@@ -3854,8 +3879,8 @@ function taskDoneWatch(){var id=(document.querySelector('.screen.on')||{}).id,i=
     var m2=document.querySelector('#'+id+' > .task-head');if(m2)renderTaskHead(id,m);}}
 function taskStep(d){var id=(document.querySelector('.screen.on')||{}).id,i=curTaskIdx(id),f=flatTasks(),j=i+d;
   dmTimers.forEach(function(t){clearTimeout(t);clearInterval(t);});dmTimers=[];
-  if(j<0){backToHub();return;}if(j>=f.length){showReport();return;}
-  var x=f[j],t=PATH[x[0]].tasks[x[1]];S.visit=S.visit||{};S.visit[t.k]=1;save();setLvBadge(x[0]);t.go();}
+  if(j<0){backToHub();return;}if(j>=f.length){if(UNIT_MODE)showWriteSummary();else goChallengeVideos();return;}
+  var x=f[j],t=PATH[x[0]].tasks[x[1]];S.visit=S.visit||{};S.visit[t.k]=1;save();setLvBadge(PATH[x[0]].lv);t.go();}
 // ── GUIDE CHARACTER 奥莉 Ollie ─────────────────────────────────────
 var GUIDE_TIPS={
   's-home':['你好，我是奥莉，你的学习小助手。需要提示时点右下角的我；我也会在关键步骤主动提醒。点「继续学习」接着上次，或在下面选课程。','Hi, I\u0027m Ollie, your study buddy. Tap me in the lower-right whenever you need a hint; I\u0027ll also guide you at key steps. Tap “Continue” to pick up where you left off, or choose a lesson below.'],
@@ -3880,7 +3905,7 @@ var GUIDE_TIPS={
   's-likes':['这条评论为什么点赞最多？可以多选。','Why did this comment get the most likes? You can choose more than one.'],
   's-reply':['点一条评论下的「回复」，写一句就好。','Tap “回复” (Reply) under a comment; one sentence is enough.'],
   's-write':['看完例子，去问卷写评论和回复。','After reading the examples, go to the form and write your comment and reply.'],
-  's-write-summary':['恭喜！评论得不得体，最后看网友怎么回应。','Congratulations! Whether a comment fits is in the end decided by how users respond.'],
+  's-write-summary':['打开作品集，对照自己的初稿和读者反馈。','Check your draft and reader feedback in your portfolio.'],
   's-result':['做得好！休息一下再继续。','Well done! Take a break and then continue.'],
   's-report':['写上名字，截图或存成 PDF 交给老师。','Write your name, take a screenshot or save as PDF, and hand it to the teacher.']
 };
@@ -4010,7 +4035,8 @@ function courseInit(){
     html:{xhs:document.getElementById('xhs-q').textContent,wq:document.getElementById('watch-q').innerHTML,card:document.getElementById('watch-card3').innerHTML,intro:document.getElementById('stage-intro').innerHTML,
       sst:document.getElementById('ss-title').innerHTML,ssl:document.getElementById('ss-list').innerHTML,ssw:document.getElementById('ss-whole').innerHTML,ssc:document.getElementById('ss-core').innerHTML,ssce:document.getElementById('ss-core').getAttribute('data-en')}};
   var n=S.course||1;if(n!==1&&COURSES[n]){COURSE=n;applyCourseData(n);}else{S.course=1;}
-  if(/[?&]course=1\b/.test(location.search)&&COURSE!==1){try{switchCourse(1);}catch(e){showErr(e);}}
+  var requested=Number(new URLSearchParams(location.search).get('course'));
+  if([1,2,3].includes(requested)&&COURSE!==requested)switchCourse(requested);
 }
 function courseQs(c){return c.qs.map(function(q){return {tag:q.tag,cn:q.cn,en:q.en,opts:q.opts.map(function(o,i){var r={cn:'ABCD'.charAt(i)+'. '+o[0],en:o[1]};if(o[2])r.correct=true;return r;}),fb:{ok:q.ok,no:q.no,en_ok:q.en_ok,en_no:q.en_no}};});}
 function applyCourseData(n){
@@ -4045,9 +4071,4010 @@ function switchCourse(n){if(n===COURSE||(n!==1&&!COURSES[n]))return;
   var t=S.cv[n]||{};CF.forEach(function(k){S[k]=Object.prototype.hasOwnProperty.call(t,k)?t[k]:(CF_DEF.hasOwnProperty(k)?JSON.parse(JSON.stringify(CF_DEF[k])):undefined);});
   COURSE=n;S.course=n;applyCourseData(n);S.l1Done=l1Complete();save();}
 
+var WATCH_SENTENCES = [
+ {
+  "n": 1,
+  "zh": "大家好！",
+  "en": "Hi, everyone!",
+  "simple": "你们好！",
+  "key": [
+   [
+    "大家",
+    "dàjiā",
+    "everyone"
+   ]
+  ],
+  "chunks": [
+   [
+    "大家",
+    "everyone"
+   ],
+   [
+    "好！",
+    "hello!"
+   ]
+  ],
+  "tip": "Put the people you’re greeting before 好. A creator can greet the whole audience with 大家好, even when filming alone."
+ },
+ {
+  "n": 2,
+  "zh": "我是在中国待了17年的老内铁蛋。",
+  "en": "I’m Tiedan, practically a local after 17 years in China.",
+  "simple": "我叫铁蛋。我在中国住了17年，已经很像本地人了。",
+  "key": [
+   [
+    "待",
+    "dāi",
+    "to stay or live somewhere"
+   ],
+   [
+    "老内",
+    "lǎonèi",
+    "an “insider,” a playful name for himself"
+   ]
+  ],
+  "chunks": [
+   [
+    "我是",
+    "I’m"
+   ],
+   [
+    "在中国待了17年的",
+    "who’s lived in China for 17 years"
+   ],
+   [
+    "老内铁蛋。",
+    "Tiedan, the “insider.”"
+   ]
+  ],
+  "tip": "Listen past 的 to find out who he’s describing. He swaps 外 (outside) in 老外 for 内 (inside) to joke that he fits right in."
+ },
+ {
+  "n": 4,
+  "zh": "你们留言都说我中文太溜了，说话跟本地大爷大妈似的。",
+  "en": "You all say in the comments that my Chinese is so fluent, I sound just like the older folks around here.",
+  "simple": "你们都说我中文说得很好，听起来像当地的叔叔阿姨。",
+  "key": [
+   [
+    "留言",
+    "liúyán",
+    "to leave a comment"
+   ],
+   [
+    "溜",
+    "liù",
+    "fluent and smooth, very informal"
+   ],
+   [
+    "大爷大妈",
+    "dàye dàmā",
+    "older men and women in the neighborhood"
+   ]
+  ],
+  "chunks": [
+   [
+    "你们留言都说",
+    "you all say in the comments"
+   ],
+   [
+    "我中文太溜了，",
+    "my Chinese is so fluent"
+   ],
+   [
+    "说话跟本地大爷大妈似的。",
+    "I talk just like the local older folks."
+   ]
+  ],
+  "tip": "太…了 makes a compliment sound enthusiastic. In 跟…似的, put the person you sound like between 跟 and 似的."
+ },
+ {
+  "n": 6,
+  "zh": "你今年多大了？",
+  "en": "How old are you?",
+  "simple": "你现在多大？",
+  "key": [
+   [
+    "今年",
+    "jīnnián",
+    "this year"
+   ],
+   [
+    "多大",
+    "duō dà",
+    "how old"
+   ]
+  ],
+  "chunks": [
+   [
+    "你今年",
+    "you, this year"
+   ],
+   [
+    "多大了？",
+    "how old are you?"
+   ]
+  ],
+  "tip": "今年 places the question in the present. Tyler is acting out the way his viewers say the neighborhood elders make small talk."
+ },
+ {
+  "n": 7,
+  "zh": "有老婆吗？",
+  "en": "Do you have a wife?",
+  "simple": "你结婚了吗？",
+  "key": [
+   [
+    "老婆",
+    "lǎopo",
+    "wife, in casual speech"
+   ],
+   [
+    "吗",
+    "ma",
+    "marks a yes-or-no question"
+   ]
+  ],
+  "chunks": [
+   [
+    "有老婆",
+    "have a wife"
+   ],
+   [
+    "吗？",
+    "do you?"
+   ]
+  ],
+  "tip": "The listener supplies the missing 你. With a stranger, jumping straight to a question about marriage can sound quite nosy."
+ },
+ {
+  "n": 8,
+  "zh": "你一个月赚多少钱儿？",
+  "en": "How much do you make a month?",
+  "simple": "你每个月能拿到多少钱？",
+  "key": [
+   [
+    "一个月",
+    "yí ge yuè",
+    "per month"
+   ],
+   [
+    "赚",
+    "zhuàn",
+    "to earn"
+   ],
+   [
+    "多少钱儿",
+    "duōshao qiánr",
+    "how much money"
+   ]
+  ],
+  "chunks": [
+   [
+    "你一个月",
+    "each month, you"
+   ],
+   [
+    "赚",
+    "earn"
+   ],
+   [
+    "多少钱儿？",
+    "how much?"
+   ]
+  ],
+  "tip": "一个月 sets the time period before 赚. The final 儿 blends into 钱, giving the question a distinctly conversational sound."
+ },
+ {
+  "n": 9,
+  "zh": "不看我这一头黄毛，根本听不出来我是个老外。",
+  "en": "If you couldn’t see my blond hair, you’d never guess from my voice that I’m a foreigner.",
+  "simple": "如果你只听我说话，看不到我的头发，你就不知道我是外国人。",
+  "key": [
+   [
+    "一头黄毛",
+    "yì tóu huángmáo",
+    "a whole head of blond hair, said jokingly"
+   ],
+   [
+    "听不出来",
+    "tīng bu chūlái",
+    "can’t tell by listening"
+   ],
+   [
+    "老外",
+    "lǎowài",
+    "foreigner, an informal term"
+   ]
+  ],
+  "chunks": [
+   [
+    "不看我这一头黄毛，",
+    "if you can’t see my blond hair,"
+   ],
+   [
+    "根本听不出来",
+    "you can’t tell at all from my voice"
+   ],
+   [
+    "我是个老外。",
+    "that I’m a foreigner."
+   ]
+  ],
+  "tip": "The opening phrase gives a condition without saying 如果. Listen for 根本 before 听不出来 to hear how strongly he makes the claim."
+ },
+ {
+  "n": 11,
+  "zh": "行，今天我就把这黄毛整黑。",
+  "en": "All right, I’m dyeing this blond hair black today.",
+  "simple": "好，我今天就把头发染成黑色。",
+  "key": [
+   [
+    "行",
+    "xíng",
+    "all right, sure"
+   ],
+   [
+    "就",
+    "jiù",
+    "right then, with a sense of determination"
+   ],
+   [
+    "整黑",
+    "zhěng hēi",
+    "to make it black, here by dyeing it"
+   ]
+  ],
+  "chunks": [
+   [
+    "行，",
+    "all right,"
+   ],
+   [
+    "今天我就",
+    "today I’ll go ahead and"
+   ],
+   [
+    "把这黄毛",
+    "take this blond hair"
+   ],
+   [
+    "整黑。",
+    "and turn it black."
+   ]
+  ],
+  "tip": "把 puts the thing that changes before the action. The final 黑 tells you how Tyler wants his hair to turn out."
+ },
+ {
+  "n": 12,
+  "zh": "看看你们到底骗没骗我。",
+  "en": "Let’s see if you were pulling my leg.",
+  "simple": "我想知道你们说的是不是真的。",
+  "key": [
+   [
+    "看看",
+    "kànkan",
+    "let’s see"
+   ],
+   [
+    "到底",
+    "dàodǐ",
+    "really, after all"
+   ],
+   [
+    "骗",
+    "piàn",
+    "to fool someone"
+   ]
+  ],
+  "chunks": [
+   [
+    "看看",
+    "let’s see"
+   ],
+   [
+    "你们到底",
+    "whether you really"
+   ],
+   [
+    "骗没骗我。",
+    "fooled me or not."
+   ]
+  ],
+  "tip": "骗没骗 asks whether something already happened. The playful 看看 turns his viewers’ comments into a challenge he can test."
+ },
+ {
+  "n": 13,
+  "zh": "小助手上线。",
+  "en": "My trusty assistant is here!",
+  "simple": "帮我的人来了。",
+  "key": [
+   [
+    "小助手",
+    "xiǎo zhùshǒu",
+    "little helper, an affectionate nickname"
+   ],
+   [
+    "上线",
+    "shàngxiàn",
+    "to come online, here to make an entrance"
+   ]
+  ],
+  "chunks": [
+   [
+    "小助手",
+    "my helper"
+   ],
+   [
+    "上线。",
+    "is on the scene."
+   ]
+  ],
+  "tip": "Tyler borrows 上线 from the world of apps and games. Saying it as his wife appears makes her entrance sound like an announcement."
+ },
+ {
+  "n": 14,
+  "zh": "来啦！",
+  "en": "Here I am!",
+  "simple": "我来了！",
+  "key": [
+   [
+    "来",
+    "lái",
+    "to come"
+   ],
+   [
+    "啦",
+    "la",
+    "a lively ending that draws attention"
+   ]
+  ],
+  "chunks": [
+   [
+    "来",
+    "here I come"
+   ],
+   [
+    "啦！",
+    "a bright, excited finish"
+   ]
+  ],
+  "tip": "His wife answers the introduction with just two syllables. Try stretching the final 啦 slightly to sound eager."
+ },
+ {
+  "n": 15,
+  "zh": "准备好了吗？",
+  "en": "Ready?",
+  "simple": "你准备好了吗？",
+  "key": [
+   [
+    "准备",
+    "zhǔnbèi",
+    "to prepare"
+   ],
+   [
+    "好",
+    "hǎo",
+    "ready, finished"
+   ]
+  ],
+  "chunks": [
+   [
+    "准备好",
+    "get ready"
+   ],
+   [
+    "了吗？",
+    "are you ready now?"
+   ]
+  ],
+  "tip": "好 after 准备 means the preparation is complete. 了吗 asks whether Tyler has reached that point yet."
+ },
+ {
+  "n": 16,
+  "zh": "我等了十七年这事。",
+  "en": "I’ve waited seventeen years for this.",
+  "simple": "这件事，我等了十七年。",
+  "key": [
+   [
+    "等",
+    "děng",
+    "to wait for"
+   ],
+   [
+    "这事",
+    "zhè shì",
+    "this whole thing, short for 这件事"
+   ]
+  ],
+  "chunks": [
+   [
+    "我等了",
+    "I’ve waited"
+   ],
+   [
+    "十七年",
+    "seventeen years"
+   ],
+   [
+    "这事。",
+    "for this."
+   ]
+  ],
+  "tip": "Tyler says how long he’s waited before adding 这事 as an afterthought. In a more careful sentence, you could put 这件事 first."
+ },
+ {
+  "n": 17,
+  "zh": "你等了十七年，我等这一刻也等好久了！",
+  "en": "You’ve waited seventeen years, and I’ve been waiting for this moment for ages too!",
+  "simple": "你等了十七年，我也等了很久！",
+  "key": [
+   [
+    "这一刻",
+    "zhè yí kè",
+    "this moment"
+   ],
+   [
+    "也",
+    "yě",
+    "too, also"
+   ],
+   [
+    "好久",
+    "hǎojiǔ",
+    "a very long time"
+   ]
+  ],
+  "chunks": [
+   [
+    "你等了十七年，",
+    "you’ve waited seventeen years,"
+   ],
+   [
+    "我等这一刻",
+    "I’ve been waiting for this moment"
+   ],
+   [
+    "也等好久了！",
+    "for ages too!"
+   ]
+  ],
+  "tip": "She echoes his words, then adds her own experience with 也. The first 等 introduces what she’s waiting for and the second tells us how long."
+ },
+ {
+  "n": 19,
+  "zh": "真凉。",
+  "en": "That’s cold!",
+  "simple": "好冷啊！",
+  "key": [
+   [
+    "真",
+    "zhēn",
+    "really, so"
+   ],
+   [
+    "凉",
+    "liáng",
+    "cool or cold to the touch"
+   ]
+  ],
+  "chunks": [
+   [
+    "真",
+    "so"
+   ],
+   [
+    "凉。",
+    "cold!"
+   ]
+  ],
+  "tip": "真 before an adjective gives an immediate reaction. The image of his wife applying the dye supplies what feels cold."
+ },
+ {
+  "n": 20,
+  "zh": "扎头皮。",
+  "en": "My scalp’s stinging!",
+  "simple": "我的头皮有点疼，像被针扎了一样。",
+  "key": [
+   [
+    "扎",
+    "zhā",
+    "to prick or sting"
+   ],
+   [
+    "头皮",
+    "tóupí",
+    "scalp"
+   ]
+  ],
+  "chunks": [
+   [
+    "扎",
+    "it stings"
+   ],
+   [
+    "头皮。",
+    "my scalp."
+   ]
+  ],
+  "tip": "扎 names the sensation, and 头皮 tells you where he feels it. The speaker can leave out 我的 when the body part clearly belongs to him."
+ },
+ {
+  "n": 21,
+  "zh": "真凉。",
+  "en": "It’s so cold!",
+  "simple": "真的好冷！",
+  "key": [
+   [
+    "真凉",
+    "zhēn liáng",
+    "so cold!"
+   ]
+  ],
+  "chunks": [
+   [
+    "真凉。",
+    "It’s so cold!"
+   ]
+  ],
+  "tip": "He repeats 真凉 after saying that his scalp stings. Repeating the whole reaction lets viewers hear that he’s still feeling it."
+ },
+ {
+  "n": 22,
+  "zh": "挺帅的。",
+  "en": "Looking pretty good!",
+  "simple": "我觉得这样很好看。",
+  "key": [
+   [
+    "挺",
+    "tǐng",
+    "pretty, quite"
+   ],
+   [
+    "帅",
+    "shuài",
+    "handsome, good-looking"
+   ]
+  ],
+  "chunks": [
+   [
+    "挺",
+    "pretty"
+   ],
+   [
+    "帅的。",
+    "handsome."
+   ]
+  ],
+  "tip": "挺…的 gives a casual opinion. Tyler turns to the camera and smiles, so we can tell he’s admiring his own new look."
+ },
+ {
+  "n": 23,
+  "zh": "不一样了哈。",
+  "en": "I look different now, huh?",
+  "simple": "现在和以前不一样了，对吧？",
+  "key": [
+   [
+    "不一样",
+    "bù yíyàng",
+    "different"
+   ],
+   [
+    "哈",
+    "ha",
+    "a friendly invitation to agree"
+   ]
+  ],
+  "chunks": [
+   [
+    "不一样了",
+    "it looks different now"
+   ],
+   [
+    "哈。",
+    "huh?"
+   ]
+  ],
+  "tip": "了 marks a change from before. 哈 at the end invites viewers to notice the difference with him."
+ },
+ {
+  "n": 24,
+  "zh": "是不是还是黑色比较有立体感？",
+  "en": "Don’t you think black makes your features stand out more?",
+  "simple": "你看，黑色是不是让你的五官更明显？",
+  "key": [
+   [
+    "还是",
+    "háishi",
+    "after all, on balance"
+   ],
+   [
+    "比较",
+    "bǐjiào",
+    "more, relatively"
+   ],
+   [
+    "立体感",
+    "lìtǐgǎn",
+    "depth or definition in how something looks"
+   ]
+  ],
+  "chunks": [
+   [
+    "是不是",
+    "don’t you think"
+   ],
+   [
+    "还是黑色",
+    "black, after all,"
+   ],
+   [
+    "比较有立体感？",
+    "gives more definition?"
+   ]
+  ],
+  "tip": "Keep listening after the pause at 是不是. It frames the whole opinion as a question, and 还是 signals which color she favors."
+ },
+ {
+  "n": 26,
+  "zh": "是的。",
+  "en": "It does.",
+  "simple": "对。",
+  "key": [
+   [
+    "是的",
+    "shì de",
+    "yes, that’s right"
+   ]
+  ],
+  "chunks": [
+   [
+    "是的。",
+    "Yes, it does."
+   ]
+  ],
+  "tip": "His 是 answers the 是不是 at the start of her question. He can agree without repeating her whole opinion about the color."
+ },
+ {
+  "n": 27,
+  "zh": "辛苦了，老婆。",
+  "en": "Thanks for all that work, honey.",
+  "simple": "老婆，谢谢你帮我。",
+  "key": [
+   [
+    "辛苦了",
+    "xīnkǔ le",
+    "thanks for your hard work"
+   ],
+   [
+    "老婆",
+    "lǎopo",
+    "honey, when addressing one’s wife"
+   ]
+  ],
+  "chunks": [
+   [
+    "辛苦了，",
+    "thanks for the effort,"
+   ],
+   [
+    "老婆。",
+    "honey."
+   ]
+  ],
+  "tip": "辛苦了 acknowledges the effort someone has put in. Here 老婆 comes at the end because Tyler is speaking directly to his wife."
+ },
+ {
+  "n": 28,
+  "zh": "好认真工作。",
+  "en": "You’re taking this job so seriously!",
+  "simple": "你做得真认真！",
+  "key": [
+   [
+    "好",
+    "hǎo",
+    "so, very"
+   ],
+   [
+    "认真",
+    "rènzhēn",
+    "careful and thorough"
+   ],
+   [
+    "工作",
+    "gōngzuò",
+    "to work"
+   ]
+  ],
+  "chunks": [
+   [
+    "好",
+    "so"
+   ],
+   [
+    "认真工作。",
+    "focused on the job."
+   ]
+  ],
+  "tip": "好 intensifies 认真 here. Calling the makeover 工作 sets up his wife’s joke about getting paid."
+ },
+ {
+  "n": 29,
+  "zh": "给钱吗？",
+  "en": "Am I getting paid?",
+  "simple": "你要给我钱吗？",
+  "key": [
+   [
+    "给钱",
+    "gěi qián",
+    "to pay someone"
+   ]
+  ],
+  "chunks": [
+   [
+    "给钱",
+    "pay me"
+   ],
+   [
+    "吗？",
+    "will you?"
+   ]
+  ],
+  "tip": "She leaves out both 你 and 我 because they know who would pay whom. The short question makes her comeback quick and funny."
+ },
+ {
+  "n": 30,
+  "zh": "我的钱都在你那。",
+  "en": "You’ve already got all my money.",
+  "simple": "我所有的钱都在你那里。",
+  "key": [
+   [
+    "都",
+    "dōu",
+    "all of it"
+   ],
+   [
+    "你那",
+    "nǐ nà",
+    "with you, short for 你那里"
+   ]
+  ],
+  "chunks": [
+   [
+    "我的钱",
+    "my money"
+   ],
+   [
+    "都",
+    "all of it"
+   ],
+   [
+    "在你那。",
+    "is with you."
+   ]
+  ],
+  "tip": "He puts 我的钱 first, then uses 都 to include every bit of it. That’s his joking excuse for having nothing left to pay her with."
+ },
+ {
+  "n": 31,
+  "zh": "你也有点零花。",
+  "en": "You’ve got a little spending money too.",
+  "simple": "你自己也有一点零花钱。",
+  "key": [
+   [
+    "有点",
+    "yǒu diǎn",
+    "to have a little of something"
+   ],
+   [
+    "零花",
+    "línghuā",
+    "spending money, short for 零花钱"
+   ]
+  ],
+  "chunks": [
+   [
+    "你也",
+    "you too"
+   ],
+   [
+    "有点零花。",
+    "have a little spending money."
+   ]
+  ],
+  "tip": "Here 有 is the verb “have,” and 点 tells us how much. By pointing out his pocket money, she gently challenges his claim that she has it all."
+ },
+ {
+  "n": 32,
+  "zh": "你看，文化上也是妻管严呐！",
+  "en": "See? I fit right in culturally, too. My wife calls the shots!",
+  "simple": "你看，我也得听老婆的！",
+  "key": [
+   [
+    "你看",
+    "nǐ kàn",
+    "see? A way to get the audience’s attention"
+   ],
+   [
+    "文化上",
+    "wénhuà shàng",
+    "in terms of culture"
+   ],
+   [
+    "妻管严",
+    "qī guǎn yán",
+    "a joking label for a husband whose wife calls the shots"
+   ]
+  ],
+  "chunks": [
+   [
+    "你看，",
+    "see?"
+   ],
+   [
+    "文化上也是",
+    "culturally, I’m one of you too"
+   ],
+   [
+    "妻管严呐！",
+    "my wife calls the shots!"
+   ]
+  ],
+  "tip": "Tyler turns to the camera and pauses for the punchline. 妻管严 sounds like 气管炎 (bronchitis), so he’s poking fun at himself with a pun."
+ },
+ {
+  "n": 35,
+  "zh": "挺好的。",
+  "en": "Looks pretty good.",
+  "simple": "我觉得这样很好。",
+  "key": [
+   [
+    "挺",
+    "tǐng",
+    "pretty, quite"
+   ],
+   [
+    "挺好的",
+    "tǐng hǎo de",
+    "looks good to me"
+   ]
+  ],
+  "chunks": [
+   [
+    "挺",
+    "pretty"
+   ],
+   [
+    "好的。",
+    "good"
+   ]
+  ],
+  "tip": "挺 + adjective + 的 gives a relaxed assessment. Tyler sounds ready to call the makeover a success."
+ },
+ {
+  "n": 36,
+  "zh": "还没完事儿呢。",
+  "en": "We’re not done yet.",
+  "simple": "还有事情没做完。",
+  "key": [
+   [
+    "还没",
+    "hái méi",
+    "haven’t yet"
+   ],
+   [
+    "完事儿",
+    "wánshìr",
+    "to be done"
+   ]
+  ],
+  "chunks": [
+   [
+    "还没",
+    "haven’t yet"
+   ],
+   [
+    "完事儿",
+    "finished"
+   ],
+   [
+    "呢。",
+    "a reminder that there’s more to come"
+   ]
+  ],
+  "tip": "还没…呢 pushes back gently when someone thinks an activity is over. Listen for the r sound at the end of 完事儿."
+ },
+ {
+  "n": 37,
+  "zh": "啊？",
+  "en": "Huh?",
+  "simple": "还没完吗？",
+  "key": [
+   [
+    "啊",
+    "á",
+    "huh? what?"
+   ]
+  ],
+  "chunks": [
+   [
+    "啊？",
+    "a surprised request for more information"
+   ]
+  ],
+  "tip": "A rising 啊？ turns a single sound into a question. Tyler’s wife has just told him there’s more to do."
+ },
+ {
+  "n": 38,
+  "zh": "隐形眼镜。",
+  "en": "Contacts.",
+  "simple": "还要戴隐形眼镜。",
+  "key": [
+   [
+    "隐形眼镜",
+    "yǐnxíng yǎnjìng",
+    "contact lenses"
+   ],
+   [
+    "隐形",
+    "yǐnxíng",
+    "invisible, hidden from view"
+   ]
+  ],
+  "chunks": [
+   [
+    "隐形",
+    "invisible"
+   ],
+   [
+    "眼镜。",
+    "glasses"
+   ]
+  ],
+  "tip": "The noun alone answers the implied question “What’s left?” You can supply 还要戴, meaning “still need to put on.”"
+ },
+ {
+  "n": 39,
+  "zh": "办事办全套。",
+  "en": "If we’re doing this, we’re going all out.",
+  "simple": "要做就全做完。",
+  "key": [
+   [
+    "办事",
+    "bànshì",
+    "to get something done"
+   ],
+   [
+    "全套",
+    "quántào",
+    "the whole set, the full treatment"
+   ]
+  ],
+  "chunks": [
+   [
+    "办事",
+    "when you do something"
+   ],
+   [
+    "办全套。",
+    "go all the way"
+   ]
+  ],
+  "tip": "The first 办 introduces the task. Repeating 办 lets her add how far she’ll take it. The makeover has to include the eyes, too."
+ },
+ {
+  "n": 40,
+  "zh": "往前看，别跑。",
+  "en": "Look straight ahead. Don’t pull away.",
+  "simple": "看前面，别躲开。",
+  "key": [
+   [
+    "往前",
+    "wǎng qián",
+    "straight ahead"
+   ],
+   [
+    "别跑",
+    "bié pǎo",
+    "don’t pull away"
+   ]
+  ],
+  "chunks": [
+   [
+    "往前看，",
+    "look straight ahead"
+   ],
+   [
+    "别跑。",
+    "don’t pull away"
+   ]
+  ],
+  "tip": "往 + direction goes before the action 看. The next instruction uses 别 + verb to tell Tyler what to stop doing as the lens approaches."
+ },
+ {
+  "n": 41,
+  "zh": "眼皮咬合力堪比鳄鱼",
+  "en": "His eyelids have the bite force of a crocodile!",
+  "simple": "他闭眼的力气跟鳄鱼咬东西的力气一样大！",
+  "key": [
+   [
+    "眼皮",
+    "yǎnpí",
+    "eyelids"
+   ],
+   [
+    "咬合力",
+    "yǎohélì",
+    "bite force"
+   ],
+   [
+    "堪比",
+    "kānbǐ",
+    "to rival, be on a par with"
+   ]
+  ],
+  "chunks": [
+   [
+    "眼皮咬合力",
+    "the “bite force” of his eyelids"
+   ],
+   [
+    "堪比",
+    "rivals"
+   ],
+   [
+    "鳄鱼",
+    "a crocodile’s"
+   ]
+  ],
+  "tip": "This joke appears on screen. The caption gives eyelids a quality we measure in jaws, then uses the formal-sounding 堪比 to make the comparison sound scientific."
+ },
+ {
+  "n": 42,
+  "zh": "你别使劲闭。",
+  "en": "Don’t squeeze your eyes shut so hard.",
+  "simple": "眼睛别闭得那么紧。",
+  "key": [
+   [
+    "使劲",
+    "shǐjìn",
+    "with force, hard"
+   ],
+   [
+    "闭",
+    "bì",
+    "to close or shut"
+   ]
+  ],
+  "chunks": [
+   [
+    "你别",
+    "don’t"
+   ],
+   [
+    "使劲",
+    "so forcefully"
+   ],
+   [
+    "闭。",
+    "close your eyes"
+   ]
+  ],
+  "tip": "使劲 comes right before 闭 to show how much effort Tyler is using. The camera makes it clear what he’s closing, so 眼睛 can drop out."
+ },
+ {
+  "n": 43,
+  "zh": "我越给你扒，你越……",
+  "en": "The more I try to pull your eyelids open, the more you…",
+  "simple": "我越帮你把眼睛睁开，你越……",
+  "key": [
+   [
+    "扒",
+    "bā",
+    "to pull apart or pry open"
+   ],
+   [
+    "越",
+    "yuè",
+    "the more, in a paired comparison"
+   ]
+  ],
+  "chunks": [
+   [
+    "我越给你扒，",
+    "the more I pull your eyelids open"
+   ],
+   [
+    "你越……",
+    "the more you…"
+   ]
+  ],
+  "tip": "越…越… links two changes. She trails off after the second 越. Watch his eyes and try finishing her thought with 使劲闭, “squeeze them shut.”"
+ },
+ {
+  "n": 44,
+  "zh": "睁睁睁，往下看。",
+  "en": "Open, open, open! Look down.",
+  "simple": "把眼睛睁开，往下看。",
+  "key": [
+   [
+    "睁",
+    "zhēng",
+    "to open your eyes"
+   ],
+   [
+    "往下看",
+    "wǎng xià kàn",
+    "look down"
+   ]
+  ],
+  "chunks": [
+   [
+    "睁睁睁，",
+    "open your eyes, quick!"
+   ],
+   [
+    "往下看。",
+    "look down"
+   ]
+  ],
+  "tip": "The three quick repetitions make the instruction urgent. Compare 往下看 with the earlier 往前看. Changing the direction word changes where Tyler should look."
+ },
+ {
+  "n": 45,
+  "zh": "天哪。",
+  "en": "Oh my gosh.",
+  "simple": "天啊！",
+  "key": [
+   [
+    "天哪",
+    "tiān na",
+    "oh my gosh!"
+   ]
+  ],
+  "chunks": [
+   [
+    "天哪。",
+    "an exclamation of dismay"
+   ]
+  ],
+  "tip": "Tyler reacts in English as the image turns into a comic. In this Chinese rendering, 哪 is pronounced na. The whole phrase conveys his alarm."
+ },
+ {
+  "n": 46,
+  "zh": "这不可能。",
+  "en": "That’s impossible.",
+  "simple": "这事我做不到。",
+  "key": [
+   [
+    "这",
+    "zhè",
+    "this, here the attempt to put in a lens"
+   ],
+   [
+    "不可能",
+    "bù kěnéng",
+    "impossible"
+   ]
+  ],
+  "chunks": [
+   [
+    "这",
+    "doing this"
+   ],
+   [
+    "不可能。",
+    "is impossible"
+   ]
+  ],
+  "tip": "The Chinese subtitle lets 这 stand for the entire task. 可能 already means “possible,” so adding 不 gives a complete negative judgment."
+ },
+ {
+  "n": 47,
+  "zh": "觉得你这把要成功了。",
+  "en": "I think you’re going to get it this time.",
+  "simple": "我觉得你这次快成功了。",
+  "key": [
+   [
+    "这把",
+    "zhè bǎ",
+    "this try, this round"
+   ],
+   [
+    "成功",
+    "chénggōng",
+    "to succeed"
+   ]
+  ],
+  "chunks": [
+   [
+    "觉得",
+    "I think"
+   ],
+   [
+    "你这把",
+    "you, on this try"
+   ],
+   [
+    "要成功了。",
+    "are about to succeed"
+   ]
+  ],
+  "tip": "The speaker leaves out 我 before 觉得. 要…了 points to a change she expects any second as Tyler tries again."
+ },
+ {
+  "n": 48,
+  "zh": "别闭，别闭！",
+  "en": "Don’t close your eyes! Keep them open!",
+  "simple": "眼睛要一直睁着！",
+  "key": [
+   [
+    "别闭",
+    "bié bì",
+    "don’t close your eyes"
+   ]
+  ],
+  "chunks": [
+   [
+    "别闭，",
+    "don’t close them"
+   ],
+   [
+    "别闭！",
+    "keep them open!"
+   ]
+  ],
+  "tip": "Repeating the short warning helps her time it to the instant the lens goes in. 眼睛 is still understood."
+ },
+ {
+  "n": 49,
+  "zh": "wow good job！",
+  "en": "Wow, good job!",
+  "simple": "哇，干得好！",
+  "key": [
+   [
+    "wow",
+    "",
+    "哇 (wā) expresses surprise."
+   ],
+   [
+    "good job",
+    "",
+    "干得好 (gàn de hǎo) praises someone’s effort."
+   ]
+  ],
+  "chunks": [
+   [
+    "wow ",
+    "an immediate reaction"
+   ],
+   [
+    "good job！",
+    "praise for Tyler"
+   ]
+  ],
+  "tip": "His wife switches to English to celebrate. To echo the same rhythm in Chinese, react first with 哇 and follow with 干得好！"
+ },
+ {
+  "n": 50,
+  "zh": "咱看看两只眼睛的区别。",
+  "en": "Let’s see how the two eyes look different.",
+  "simple": "我们来看看，两只眼睛有什么不一样。",
+  "key": [
+   [
+    "咱",
+    "zán",
+    "we, including the listener"
+   ],
+   [
+    "看看",
+    "kànkan",
+    "take a quick look"
+   ],
+   [
+    "区别",
+    "qūbié",
+    "difference"
+   ]
+  ],
+  "chunks": [
+   [
+    "咱看看",
+    "let’s take a look at"
+   ],
+   [
+    "两只眼睛的",
+    "between the two eyes"
+   ],
+   [
+    "区别。",
+    "the difference"
+   ]
+  ],
+  "tip": "咱 includes the people being addressed, and 看看 makes the invitation casual. The close-up lets viewers make the comparison themselves."
+ },
+ {
+  "n": 51,
+  "zh": "哇～",
+  "en": "Wow!",
+  "simple": "哇，变化真大！",
+  "key": [
+   [
+    "哇",
+    "wā",
+    "wow!"
+   ]
+  ],
+  "chunks": [
+   [
+    "哇～",
+    "a drawn-out reaction"
+   ]
+  ],
+  "tip": "The wavy mark invites you to stretch the vowel. The close-up of the two eyes supplies the reason for the reaction."
+ },
+ {
+  "n": 52,
+  "zh": "好！我们走！",
+  "en": "Okay! Let’s go!",
+  "simple": "好了，出发吧！",
+  "key": [
+   [
+    "好",
+    "hǎo",
+    "okay, all right"
+   ],
+   [
+    "我们走",
+    "wǒmen zǒu",
+    "let’s go"
+   ]
+  ],
+  "chunks": [
+   [
+    "好！",
+    "all right!"
+   ],
+   [
+    "我们走！",
+    "let’s go!"
+   ]
+  ],
+  "tip": "In the Chinese version, 好 signals a shift from getting ready to heading outside. 我们走！ works as a suggestion to leave together."
+ },
+ {
+  "n": 53,
+  "zh": "孩子们来了。",
+  "en": "Here come the kids.",
+  "simple": "孩子们到这儿了。",
+  "key": [
+   [
+    "孩子们",
+    "háizimen",
+    "the kids"
+   ],
+   [
+    "来了",
+    "lái le",
+    "are here, have arrived"
+   ]
+  ],
+  "chunks": [
+   [
+    "孩子们",
+    "the kids"
+   ],
+   [
+    "来了。",
+    "are here now"
+   ]
+  ],
+  "tip": "来 describes movement toward the speaker. The final 了 announces a new situation. The first people who can test his disguise are here."
+ },
+ {
+  "n": 54,
+  "zh": "这小小小姑娘真好看呐！",
+  "en": "What a pretty little girl!",
+  "simple": "这个小女孩真漂亮！",
+  "key": [
+   [
+    "小姑娘",
+    "xiǎo gūniang",
+    "little girl"
+   ],
+   [
+    "真",
+    "zhēn",
+    "really, so"
+   ],
+   [
+    "好看",
+    "hǎokàn",
+    "pretty, good-looking"
+   ]
+  ],
+  "chunks": [
+   [
+    "这小小小姑娘",
+    "this little girl"
+   ],
+   [
+    "真好看呐！",
+    "is so pretty!"
+   ]
+  ],
+  "tip": "Tyler plays with the sound of 小 by repeating it. 真 + adjective turns the observation into an enthusiastic compliment, and 呐 adds warmth."
+ },
+ {
+  "n": 55,
+  "zh": "谁？",
+  "en": "Who?",
+  "simple": "是谁呀？",
+  "key": [
+   [
+    "谁",
+    "shéi",
+    "who?"
+   ]
+  ],
+  "chunks": [
+   [
+    "谁？",
+    "a prompt to identify someone"
+   ]
+  ],
+  "tip": "The mother gives her daughter a chance to name the person who just spoke. Her next question fills in the rest."
+ },
+ {
+  "n": 56,
+  "zh": "谁说你俩好看？",
+  "en": "Who said you two were cute?",
+  "simple": "谁说你们两个长得好看？",
+  "key": [
+   [
+    "你俩",
+    "nǐ liǎ",
+    "you two"
+   ],
+   [
+    "好看",
+    "hǎokàn",
+    "cute, good-looking here"
+   ]
+  ],
+  "chunks": [
+   [
+    "谁说",
+    "who said"
+   ],
+   [
+    "你俩",
+    "you two"
+   ],
+   [
+    "好看？",
+    "look cute?"
+   ]
+  ],
+  "tip": "谁 fills the subject position before 说. The words after 说 give the compliment. 俩 already means “two people,” so 你俩 needs no 个."
+ },
+ {
+  "n": 57,
+  "zh": "爸爸！",
+  "en": "Daddy!",
+  "simple": "是爸爸！",
+  "key": [
+   [
+    "爸爸",
+    "bàba",
+    "Dad, Daddy"
+   ]
+  ],
+  "chunks": [
+   [
+    "爸爸！",
+    "the answer to 谁？"
+   ]
+  ],
+  "tip": "A name or family term can answer 谁 on its own. The daughter’s immediate answer tells viewers that she recognizes him."
+ },
+ {
+  "n": 58,
+  "zh": "你谁啊你？",
+  "en": "Who are you?!",
+  "simple": "你是谁呀？",
+  "key": [
+   [
+    "谁",
+    "shéi",
+    "who"
+   ],
+   [
+    "你谁啊你",
+    "nǐ shéi a nǐ",
+    "who are you?! A very informal reaction"
+   ]
+  ],
+  "chunks": [
+   [
+    "你谁啊",
+    "who are you?"
+   ],
+   [
+    "你？",
+    "an emphatic echo of “you”"
+   ]
+  ],
+  "tip": "The son drops 是 and repeats 你 at the end, heightening the surprise. With a stranger, the same wording could sound like a challenge."
+ },
+ {
+  "n": 59,
+  "zh": "你怎么知道是我？",
+  "en": "How did you know it was me?",
+  "simple": "你怎么认出我来的？",
+  "key": [
+   [
+    "怎么",
+    "zěnme",
+    "how, by what clue"
+   ],
+   [
+    "知道",
+    "zhīdào",
+    "to know"
+   ]
+  ],
+  "chunks": [
+   [
+    "你怎么知道",
+    "how did you know"
+   ],
+   [
+    "是我？",
+    "it was me?"
+   ]
+  ],
+  "tip": "The Chinese subtitle puts 怎么 before 知道 to ask how the child figured it out. 是我 gives the discovery, with the person in disguise understood."
+ },
+ {
+  "n": 60,
+  "zh": "现在不像中国人吗？",
+  "en": "Don’t I look Chinese now?",
+  "simple": "我现在看起来不像中国人吗？",
+  "key": [
+   [
+    "现在",
+    "xiànzài",
+    "now, after the makeover"
+   ],
+   [
+    "不像",
+    "bú xiàng",
+    "don’t look like"
+   ]
+  ],
+  "chunks": [
+   [
+    "现在",
+    "now"
+   ],
+   [
+    "不像中国人",
+    "don’t look Chinese"
+   ],
+   [
+    "吗？",
+    "a request for confirmation"
+   ]
+  ],
+  "tip": "The subtitle leaves out 我 because Tyler is asking about his own appearance. The negative question suggests he expected a different reaction."
+ },
+ {
+  "n": 61,
+  "zh": "不像。",
+  "en": "No, you don’t.",
+  "simple": "你看起来不像中国人。",
+  "key": [
+   [
+    "不像",
+    "bú xiàng",
+    "don’t resemble"
+   ]
+  ],
+  "chunks": [
+   [
+    "不像。",
+    "you don’t look like one"
+   ]
+  ],
+  "tip": "The Chinese answer repeats the negative verb from the question. 不像 makes the son’s judgment clear even after a negatively phrased question."
+ },
+ {
+  "n": 62,
+  "zh": "更像美国人。",
+  "en": "You look more like an American.",
+  "simple": "我觉得你看起来更像美国人。",
+  "key": [
+   [
+    "更",
+    "gèng",
+    "more, to a greater degree"
+   ],
+   [
+    "像",
+    "xiàng",
+    "to look like"
+   ]
+  ],
+  "chunks": [
+   [
+    "更像",
+    "look more like"
+   ],
+   [
+    "美国人。",
+    "an American"
+   ]
+  ],
+  "tip": "In the Chinese version, 更 goes before 像. The previous question supplies the comparison, so the subtitle can leave out both 你 and the other possibility."
+ },
+ {
+  "n": 63,
+  "zh": "你喜欢这个头发，还是原来的？",
+  "en": "Do you like my hair this way or the way it was before?",
+  "simple": "你喜欢我现在的头发，还是以前的头发？",
+  "key": [
+   [
+    "还是",
+    "háishi",
+    "or, when asking someone to choose"
+   ],
+   [
+    "原来的",
+    "yuánlái de",
+    "the previous one"
+   ]
+  ],
+  "chunks": [
+   [
+    "你喜欢",
+    "Do you like"
+   ],
+   [
+    "这个头发，",
+    "my hair this way"
+   ],
+   [
+    "还是",
+    "or"
+   ],
+   [
+    "原来的？",
+    "the way it was before?"
+   ]
+  ],
+  "tip": "Use 还是 to offer two choices in a question. The Chinese subtitle leaves out the second 头发 because 原来的 already points back to it."
+ },
+ {
+  "n": 64,
+  "zh": "原来的。",
+  "en": "The way it was before.",
+  "simple": "我喜欢你以前的头发。",
+  "key": [
+   [
+    "原来",
+    "yuánlái",
+    "originally, before"
+   ],
+   [
+    "的",
+    "de",
+    "stands in for the noun with the words before it"
+   ]
+  ],
+  "chunks": [
+   [
+    "原来",
+    "the previous"
+   ],
+   [
+    "的。",
+    "one."
+   ]
+  ],
+  "tip": "The son picks one of the two choices. In Chinese, 原来的 alone gives a complete answer here, just as 红的 can mean “the red one.”"
+ },
+ {
+  "n": 65,
+  "zh": "原来的头发更好。好吧，哈哈哈。",
+  "en": "My hair looked better before. Okay, ha ha!",
+  "simple": "以前的头发更好看。好吧。",
+  "key": [
+   [
+    "更好",
+    "gèng hǎo",
+    "better"
+   ],
+   [
+    "好吧",
+    "hǎo ba",
+    "okay, then"
+   ]
+  ],
+  "chunks": [
+   [
+    "原来的头发",
+    "My old hairstyle"
+   ],
+   [
+    "更好。",
+    "was better."
+   ],
+   [
+    "好吧，",
+    "Okay, then."
+   ],
+   [
+    "哈哈哈。",
+    "Ha ha!"
+   ]
+  ],
+  "tip": "The first 好 describes the hairstyle. In 好吧, the same word accepts the verdict, and 吧 makes it sound a little reluctant or playful."
+ },
+ {
+  "n": 66,
+  "zh": "你能把它洗掉吗？",
+  "en": "Can you wash it out?",
+  "simple": "你能把头发上的黑色洗掉吗？",
+  "key": [
+   [
+    "把",
+    "bǎ",
+    "introduces the thing being changed"
+   ],
+   [
+    "洗掉",
+    "xǐ diào",
+    "wash out or wash off"
+   ]
+  ],
+  "chunks": [
+   [
+    "你能",
+    "Can you"
+   ],
+   [
+    "把它",
+    "take it, the hair dye,"
+   ],
+   [
+    "洗掉吗？",
+    "and wash it out?"
+   ]
+  ],
+  "tip": "把 puts the dye before the action. 洗 names the action and 掉 tells you the desired result, that the color comes out."
+ },
+ {
+  "n": 67,
+  "zh": "好，我会洗掉的。",
+  "en": "Okay, I’ll wash it out.",
+  "simple": "好，我会把黑色洗掉。",
+  "key": [
+   [
+    "会",
+    "huì",
+    "will, in a promise"
+   ],
+   [
+    "洗掉",
+    "xǐ diào",
+    "wash out"
+   ]
+  ],
+  "chunks": [
+   [
+    "好，",
+    "Okay,"
+   ],
+   [
+    "我会",
+    "I’ll"
+   ],
+   [
+    "洗掉的。",
+    "wash it out, I promise."
+   ]
+  ],
+  "tip": "我会……的 is a reassuring way to promise something. You can use the same pattern in 我会回来的, “I’ll be back.”"
+ },
+ {
+  "n": 68,
+  "zh": "你看起来像个傻乎乎的美国人。",
+  "en": "You look like a goofy American.",
+  "simple": "你看上去像个有点傻的美国人。",
+  "key": [
+   [
+    "看起来",
+    "kàn qǐlái",
+    "look or seem"
+   ],
+   [
+    "像个",
+    "xiàng ge",
+    "resemble a"
+   ],
+   [
+    "傻乎乎",
+    "shǎhūhū",
+    "goofy or silly"
+   ]
+  ],
+  "chunks": [
+   [
+    "你看起来",
+    "You look"
+   ],
+   [
+    "像个",
+    "like a"
+   ],
+   [
+    "傻乎乎的",
+    "goofy"
+   ],
+   [
+    "美国人。",
+    "American."
+   ]
+  ],
+  "tip": "像个 is a conversational version of 像一个. The son can tease his dad this way, but 傻乎乎 could easily offend someone you barely know."
+ },
+ {
+  "n": 69,
+  "zh": "爸爸！爸爸！",
+  "en": "Daddy! Daddy!",
+  "simple": "爸爸，听我说！",
+  "key": [
+   [
+    "爸爸",
+    "bàba",
+    "Dad, Daddy"
+   ]
+  ],
+  "chunks": [
+   [
+    "爸爸！",
+    "Daddy!"
+   ],
+   [
+    "爸爸！",
+    "Daddy!"
+   ]
+  ],
+  "tip": "The daughter repeats the same call while her brother is talking. Repeating a name is one way to get a turn in a busy conversation."
+ },
+ {
+  "n": 70,
+  "zh": "我本来在后面没看到脸，还寻思什么……有什么别的外国人。",
+  "en": "At first I was behind you and couldn’t see your face. I thought there was some other foreigner here.",
+  "simple": "一开始我在你后面，没看见你的脸。我以为是另一个外国人。",
+  "key": [
+   [
+    "本来",
+    "běnlái",
+    "at first, originally"
+   ],
+   [
+    "寻思",
+    "xúnsi",
+    "think or wonder, in casual speech"
+   ],
+   [
+    "别的",
+    "bié de",
+    "other"
+   ]
+  ],
+  "chunks": [
+   [
+    "我本来在后面",
+    "At first I was behind you"
+   ],
+   [
+    "没看到脸，",
+    "and couldn’t see your face."
+   ],
+   [
+    "还寻思什么……",
+    "I was thinking, uh…"
+   ],
+   [
+    "有什么别的外国人。",
+    "there was some other foreigner here."
+   ]
+  ],
+  "tip": "The son starts a thought, hesitates and tries again. The first 什么 fills the pause. Follow the whole thought to hear how the blocked view led to his guess."
+ },
+ {
+  "n": 73,
+  "zh": "大婶，那个8路车站在哪，你知道吗？",
+  "en": "Excuse me, ma’am, do you know where the stop for the No. 8 bus is?",
+  "simple": "大婶，你知道8路公交车站在哪里吗？",
+  "key": [
+   [
+    "大婶",
+    "dàshěn",
+    "a familiar form of address for an older woman"
+   ],
+   [
+    "8路车",
+    "bā lù chē",
+    "the No. 8 bus"
+   ],
+   [
+    "在哪",
+    "zài nǎ",
+    "where something is"
+   ]
+  ],
+  "chunks": [
+   [
+    "大婶，",
+    "Ma’am,"
+   ],
+   [
+    "那个8路车站在哪，",
+    "where’s the stop for the No. 8 bus,"
+   ],
+   [
+    "你知道吗？",
+    "do you know?"
+   ]
+  ],
+  "tip": "Tyler asks the real question first and adds 你知道吗 at the end. Calling his mother-in-law 大婶 helps him play the part of a stranger asking for directions."
+ },
+ {
+  "n": 74,
+  "zh": "哈哈哈哈哈……",
+  "en": "Ha ha ha…",
+  "simple": "她笑了起来。",
+  "key": [
+   [
+    "哈哈",
+    "hāhā",
+    "the sound of laughter"
+   ]
+  ],
+  "chunks": [
+   [
+    "哈哈哈哈哈……",
+    "She bursts out laughing."
+   ]
+  ],
+  "tip": "Listen for where the laugh comes in. You’d expect directions here, so the unexpected laughter is a clue that she may have recognized him."
+ },
+ {
+  "n": 75,
+  "zh": "这附近有没有买菜的？",
+  "en": "Is there somewhere nearby to buy groceries?",
+  "simple": "这附近有可以买菜的地方吗？",
+  "key": [
+   [
+    "附近",
+    "fùjìn",
+    "nearby"
+   ],
+   [
+    "有没有",
+    "yǒu méiyǒu",
+    "is there or are there"
+   ],
+   [
+    "买菜",
+    "mǎi cài",
+    "shop for groceries"
+   ]
+  ],
+  "chunks": [
+   [
+    "这附近",
+    "Around here,"
+   ],
+   [
+    "有没有",
+    "is there"
+   ],
+   [
+    "买菜的？",
+    "a place to buy groceries?"
+   ]
+  ],
+  "tip": "买菜的 leaves 地方 understood. The setting helps you recover the missing word, since Tyler is asking someone for directions."
+ },
+ {
+  "n": 76,
+  "zh": "在哪买菜？",
+  "en": "Where can I buy groceries?",
+  "simple": "我可以去哪里买菜？",
+  "key": [
+   [
+    "在哪",
+    "zài nǎ",
+    "where"
+   ],
+   [
+    "买菜",
+    "mǎi cài",
+    "shop for groceries"
+   ]
+  ],
+  "chunks": [
+   [
+    "在哪",
+    "Where"
+   ],
+   [
+    "买菜？",
+    "can I buy groceries?"
+   ]
+  ],
+  "tip": "He switches from 有没有 to 在哪. The first question could get a yes or no, but this one asks for a location."
+ },
+ {
+  "n": 77,
+  "zh": "告诉我，我想买点菜。",
+  "en": "Tell me. I’d like to buy some groceries.",
+  "simple": "我想买菜，请告诉我去哪儿买。",
+  "key": [
+   [
+    "告诉",
+    "gàosu",
+    "tell"
+   ],
+   [
+    "想",
+    "xiǎng",
+    "would like to"
+   ],
+   [
+    "点",
+    "diǎn",
+    "some, a little"
+   ]
+  ],
+  "chunks": [
+   [
+    "告诉我，",
+    "Tell me."
+   ],
+   [
+    "我想",
+    "I’d like to"
+   ],
+   [
+    "买点菜。",
+    "buy some groceries."
+   ]
+  ],
+  "tip": "The first 我 receives the information. The second 我 starts the explanation. With a stranger, 可以告诉我吗 would make the request gentler."
+ },
+ {
+  "n": 79,
+  "zh": "我不认识你。",
+  "en": "I don’t know you.",
+  "simple": "我不知道你是谁。",
+  "key": [
+   [
+    "认识",
+    "rènshi",
+    "know a person or recognize someone"
+   ]
+  ],
+  "chunks": [
+   [
+    "我",
+    "I"
+   ],
+   [
+    "不认识",
+    "don’t know"
+   ],
+   [
+    "你。",
+    "you."
+   ]
+  ],
+  "tip": "Compare her words with the laugh you just heard. Saying 我不认识你 can be a way to play along with his act."
+ },
+ {
+  "n": 80,
+  "zh": "哈哈哈哈哈。我在老远觉着是。",
+  "en": "Ha ha! I thought it was you from way back there.",
+  "simple": "我离你还很远的时候，就觉得那是你。",
+  "key": [
+   [
+    "老远",
+    "lǎoyuǎn",
+    "a long way off"
+   ],
+   [
+    "觉着",
+    "juézhe",
+    "feel or think"
+   ]
+  ],
+  "chunks": [
+   [
+    "哈哈哈哈哈。",
+    "Ha ha!"
+   ],
+   [
+    "我在老远",
+    "From way back there, I"
+   ],
+   [
+    "觉着是。",
+    "thought it was you."
+   ]
+  ],
+  "tip": "老 intensifies 远 here. She stops at 是 because everyone can supply 你 from the conversation."
+ },
+ {
+  "n": 81,
+  "zh": "这么越往这走，越感觉像。",
+  "en": "The closer I got, the more I thought it looked like you.",
+  "simple": "我走得越近，就越觉得那个人像你。",
+  "key": [
+   [
+    "往这走",
+    "wǎng zhè zǒu",
+    "walk this way"
+   ],
+   [
+    "感觉",
+    "gǎnjué",
+    "feel or sense"
+   ],
+   [
+    "像",
+    "xiàng",
+    "look like"
+   ]
+  ],
+  "chunks": [
+   [
+    "这么",
+    "As I came along,"
+   ],
+   [
+    "越往这走，",
+    "the closer I got,"
+   ],
+   [
+    "越感觉像。",
+    "the more it looked like you."
+   ]
+  ],
+  "tip": "Listen for the two instances of 越. The first tracks how close she gets, and the second tracks how strongly she recognizes him."
+ },
+ {
+  "n": 82,
+  "zh": "我看俺妈这样……",
+  "en": "I saw my mom doing this…",
+  "simple": "我看到我妈妈做了这个动作……",
+  "key": [
+   [
+    "俺妈",
+    "ǎn mā",
+    "my mom, in regional speech"
+   ],
+   [
+    "这样",
+    "zhèyàng",
+    "like this"
+   ]
+  ],
+  "chunks": [
+   [
+    "我看",
+    "I saw"
+   ],
+   [
+    "俺妈",
+    "my mom"
+   ],
+   [
+    "这样……",
+    "doing this…"
+   ]
+  ],
+  "tip": "Watch Tyler’s wife lean forward as she says 这样. Her body shows the action, so she can leave the rest of the sentence unfinished."
+ },
+ {
+  "n": 83,
+  "zh": "更像中国人了？",
+  "en": "Do I look more Chinese now?",
+  "simple": "我现在比以前更像中国人吗？",
+  "key": [
+   [
+    "更",
+    "gèng",
+    "more than before"
+   ],
+   [
+    "像",
+    "xiàng",
+    "look like"
+   ],
+   [
+    "了",
+    "le",
+    "signals a change here"
+   ]
+  ],
+  "chunks": [
+   [
+    "更像",
+    "Do I look more like"
+   ],
+   [
+    "中国人",
+    "a Chinese person"
+   ],
+   [
+    "了？",
+    "now?"
+   ]
+  ],
+  "tip": "更 invites a comparison with his earlier look. The final 了 points to the change after the makeover, and rising intonation turns it into a question."
+ },
+ {
+  "n": 84,
+  "zh": "戴眼镜挺像的。",
+  "en": "With the glasses on, you do look quite Chinese.",
+  "simple": "你戴上眼镜以后，看起来挺像中国人的。",
+  "key": [
+   [
+    "戴眼镜",
+    "dài yǎnjìng",
+    "wear glasses"
+   ],
+   [
+    "挺像的",
+    "tǐng xiàng de",
+    "look quite similar"
+   ]
+  ],
+  "chunks": [
+   [
+    "戴眼镜",
+    "With the glasses on,"
+   ],
+   [
+    "挺像的。",
+    "you really do."
+   ]
+  ],
+  "tip": "戴眼镜 gives the condition for her answer. 挺……的 is a conversational way of giving an opinion, and Tyler’s question supplies who he looks like."
+ },
+ {
+  "n": 85,
+  "zh": "是不是？",
+  "en": "Right?",
+  "simple": "你也是这么觉得的，对吗？",
+  "key": [
+   [
+    "是不是",
+    "shì bu shì",
+    "right? / don’t you agree?"
+   ]
+  ],
+  "chunks": [
+   [
+    "是不是？",
+    "Right?"
+   ]
+  ],
+  "tip": "Tyler already has a positive answer. This short follow-up invites her to agree with him again."
+ },
+ {
+  "n": 86,
+  "zh": "这脸型就是太白了。",
+  "en": "It’s just that your face is too pale.",
+  "simple": "就是你的脸太白了。",
+  "key": [
+   [
+    "脸型",
+    "liǎnxíng",
+    "face shape"
+   ],
+   [
+    "就是",
+    "jiùshì",
+    "it’s just that"
+   ],
+   [
+    "太白了",
+    "tài bái le",
+    "too pale"
+   ]
+  ],
+  "chunks": [
+   [
+    "这脸型",
+    "This face"
+   ],
+   [
+    "就是",
+    "is just"
+   ],
+   [
+    "太白了。",
+    "too pale."
+   ]
+  ],
+  "tip": "The son says 脸型, literally “face shape,” then comments on skin tone. In your own description, use 脸 or 肤色 if you mean complexion."
+ },
+ {
+  "n": 87,
+  "zh": "对。",
+  "en": "Right.",
+  "simple": "是的，你说得对。",
+  "key": [
+   [
+    "对",
+    "duì",
+    "right, exactly"
+   ]
+  ],
+  "chunks": [
+   [
+    "对。",
+    "Right."
+   ]
+  ],
+  "tip": "A single 对 accepts the previous speaker’s point. Here Tyler lets his son’s comment stand before adding his own playful description."
+ },
+ {
+  "n": 88,
+  "zh": "俏白俏白的！",
+  "en": "So fair and bright!",
+  "simple": "我的脸特别白！",
+  "key": [
+   [
+    "俏白",
+    "qiàobái",
+    "fair and bright, said playfully"
+   ]
+  ],
+  "chunks": [
+   [
+    "俏白",
+    "So fair"
+   ],
+   [
+    "俏白的！",
+    "and bright!"
+   ]
+  ],
+  "tip": "Tyler repeats the whole two-syllable description for emphasis. The rhythm turns his son’s criticism into a playful comment about himself."
+ },
+ {
+  "n": 89,
+  "zh": "伪装失败",
+  "en": "Disguise failed!",
+  "simple": "大家还是认出了他。",
+  "key": [
+   [
+    "伪装",
+    "wěizhuāng",
+    "disguise"
+   ],
+   [
+    "失败",
+    "shībài",
+    "fail"
+   ]
+  ],
+  "chunks": [
+   [
+    "伪装",
+    "Disguise"
+   ],
+   [
+    "失败",
+    "failed!"
+   ]
+  ],
+  "tip": "These four characters flash on screen like a game result. The first pair names the challenge, and the second pair delivers the punchline."
+ }
+];
+// Video 1. Keys are literal spans in SCRIPT[].zh. The examples are new practice sentences.
+var WATCH_CONTEXT = {
+  '待': {
+    py:'dāi', zh:'铁蛋说自己在中国生活了十七年。这里的“待”读 dāi。',
+    en:'Tyler is saying how long he’s lived in China. Here 待 means “stay” and is pronounced dāi.',
+    example:'你在大连待了多久？', translation:'How long did you stay in Dalian?'
+  },
+  '老内': {
+    py:'lǎonèi', zh:'铁蛋把“老外”的“外”换成“内”，开玩笑说自己早就是自己人了。',
+    en:'Tyler flips 外 (outside) in 老外 to 内 (inside). He’s joking that he’s practically a local.',
+    example:'在这儿住了这么久，我都快成“老内”了。', translation:'I’ve lived here so long I’m practically a local.'
+  },
+  '溜': {
+    py:'liù', zh:'网友夸铁蛋中文说得又自然又流利。“太溜了”是很口语的夸法。',
+    en:'Viewers are impressed by how naturally Tyler speaks. 太溜了 is an informal compliment.',
+    example:'你这几句大连话说得真溜！', translation:'Those lines in the Dalian dialect sounded so natural!'
+  },
+  '听不出来': {
+    py:'tīng bu chūlái', zh:'光听他说话，没法判断他是外国人。“根本”让语气更强。',
+    en:'You can’t tell from his voice that he’s a foreigner. 根本 adds “at all.”',
+    example:'光听声音，我听不出来是你。', translation:'I couldn’t tell it was you just from your voice.'
+  },
+  '整黑': {
+    py:'zhěng hēi', zh:'铁蛋要把头发染成黑色。“整”在这里是口语里的“弄”。',
+    en:'Tyler plans to dye his hair black. 整 is a casual way to say “make” or “get something done.”',
+    example:'我想把头发整黑，再剪短一点。', translation:'I want to dye my hair black and get it cut a little shorter.'
+  },
+  '上线': {
+    py:'shàngxiàn', zh:'铁蛋说“小助手上线”，像在宣布帮手登场，准备开工。',
+    en:'Literally “come online.” Here it’s a playful way to announce that his helper is on the scene.',
+    example:'今天的小厨师上线啦！', translation:'Our little chef is on duty today!'
+  },
+  '这一刻': {
+    py:'zhè yí kè', zh:'妻子也等着看他换发色。说“这一刻”，显得她特别期待。',
+    en:'“This moment” makes the makeover sound like something his wife has been waiting for, too.',
+    example:'终于能看结果了，我等这一刻好久了！', translation:'We finally get to see the result. I’ve been waiting so long for this!'
+  },
+  '扎头皮': {
+    py:'zhā tóupí', zh:'铁蛋觉得头皮有点刺痛，像被小针扎了一样。',
+    en:'Tyler feels a sharp, prickly sensation on his scalp during the makeover.',
+    example:'这把梳子有点扎头皮。', translation:'This comb feels a little prickly on my scalp.'
+  },
+  '挺帅的': {
+    py:'tǐng shuài de', zh:'铁蛋觉得新造型不错。“挺……的”听起来轻松、自然。',
+    en:'“Pretty handsome.” The pattern 挺…的 makes this sound like a relaxed, conversational compliment.',
+    example:'这个发型挺帅的，适合你！', translation:'That haircut looks really good on you!'
+  },
+  '立体感': {
+    py:'lìtǐgǎn', zh:'妻子觉得黑色让轮廓看起来更明显、更有层次。',
+    en:'His wife is talking about how the darker color gives his features more definition.',
+    example:'眉毛画深一点，五官就更有立体感了。', translation:'Darker brows give your features more definition.'
+  },
+  '辛苦了': {
+    py:'xīnkǔ le', zh:'铁蛋看到妻子忙了半天，用这句话感谢她的付出。',
+    en:'Tyler thanks his wife by acknowledging the effort she put in. It’s a warm way to show appreciation.',
+    example:'帮我拍了一下午，辛苦了！', translation:'Thanks for spending the whole afternoon filming for me!'
+  },
+  '妻管严': {
+    py:'qīguǎnyán', zh:'铁蛋拿自己开玩笑，说家里的钱都归妻子管。这样说别人可能冒犯人。',
+    en:'Tyler jokes that his wife calls the shots at home. Calling someone else this can sound insulting.',
+    example:'他总拿自己开玩笑，说自己是“妻管严”。', translation:'He often jokes that his wife is the boss at home.'
+  },
+  '办事办全套': {
+    py:'bàn shì bàn quántào', zh:'妻子觉得既然要变装，就要做全，染完头发还得换眼睛的颜色。',
+    en:'“Let’s go all the way.” His wife wants to finish the makeover by adding colored contacts.',
+    example:'咱们办事办全套，再配一顶帽子吧！', translation:'Let’s go all the way and add a hat to match!'
+  },
+  '堪比': {
+    py:'kānbǐ', zh:'画面上的字把铁蛋紧闭的眼皮比作鳄鱼的嘴，故意夸张来逗人笑。',
+    en:'“Rivals” or “is on par with.” The on-screen text jokingly compares his tightly shut eyelids to a crocodile’s jaws.',
+    example:'这只小猫的叫声堪比闹钟。', translation:'This kitten’s meow could rival an alarm clock.'
+  },
+  '使劲': {
+    py:'shǐjìn', zh:'妻子让铁蛋放松眼皮，别用那么大的力气把眼睛闭上。',
+    en:'His wife is asking him to stop squeezing his eyes shut so tightly.',
+    example:'轻轻按一下就行，不用使劲。', translation:'Just press gently. You don’t need to push hard.'
+  },
+  '这把': {
+    py:'zhè bǎ', zh:'“这把”指这一次尝试。妻子觉得这次应该能戴上隐形眼镜了。',
+    en:'“This try.” After several attempts, his wife thinks they’re about to get the contact lens in.',
+    example:'再试一次，这把肯定能行！', translation:'Let’s try again. We’ll get it this time!'
+  },
+  '你俩': {
+    py:'nǐ liǎ', zh:'妈妈同时问两个孩子。“你俩”就是“你们两个”。',
+    en:'The mother is addressing both children. 你俩 is a conversational way to say “you two.”',
+    example:'你俩是怎么认出爸爸的？', translation:'How did you two recognize Dad?'
+  },
+  '你谁啊你': {
+    py:'nǐ shéi a nǐ', zh:'儿子把“你”又说了一遍，听起来很惊讶。对陌生人这样说可能显得不客气。',
+    en:'Repeating 你 gives the son’s “Who are you?” extra surprise. It could sound confrontational with a stranger.',
+    example:'你谁啊你？我差点没认出来！', translation:'Whoa, who are you? I almost didn’t recognize you!'
+  },
+  '原来的': {
+    py:'yuánlái de', zh:'儿子更喜欢爸爸以前的发型。两个人都知道在说头发，所以省去了“头发”。',
+    en:'The son prefers the old look. He can leave out “hair” because they both know what he means.',
+    example:'新头像和原来的，你更喜欢哪个？', translation:'Which profile picture do you prefer, the new one or the old one?'
+  },
+  '洗掉': {
+    py:'xǐ diào', zh:'儿子想知道能不能把黑色洗去。“掉”说明洗完以后颜色就没了。',
+    en:'The son asks if the dye will wash out. 掉 emphasizes the result of washing it away.',
+    example:'这个颜色能洗掉吗？', translation:'Will this color wash out?'
+  },
+  '寻思': {
+    py:'xúnsi', zh:'儿子还没看见爸爸的脸，心里正猜那个人是谁。“寻思”是口语里的“想”。',
+    en:'The son was wondering who he’d seen from behind. 寻思 is an informal way to say “think” or “wonder.”',
+    example:'我正寻思呢，这声音怎么这么熟？', translation:'I was just wondering why that voice sounded so familiar.'
+  },
+  '大婶': {
+    py:'dàshěn', zh:'铁蛋故意像陌生人一样称呼丈母娘，试探她能不能认出自己。',
+    en:'Tyler addresses his mother-in-law as “ma’am,” as if they were strangers, to see if she recognizes him.',
+    example:'他一开口叫“大婶”，丈母娘就笑了。', translation:'His mother-in-law started laughing as soon as he called her “ma’am.”'
+  },
+  '老远': {
+    py:'lǎoyuǎn', zh:'丈母娘说自己隔着很远就觉得那个人像铁蛋了。这里“老”表示“很”。',
+    en:'His mother-in-law suspected it was Tyler from a long way off. 老 intensifies 远.',
+    example:'我隔着老远就看见你了。', translation:'I spotted you from way over there.'
+  },
+  '越往这走越感觉像': {
+    py:'yuè wǎng zhè zǒu yuè gǎnjué xiàng', zh:'丈母娘走得越近，就越觉得眼前的人像铁蛋。“越……越……”把两个变化连起来。',
+    en:'The closer she got, the more he looked like Tyler. 越…越… links two changes that happen together.',
+    example:'这张照片我越看越觉得像你。', translation:'The more I look at this photo, the more I think it looks like you.'
+  },
+  '伪装失败': {
+    py:'wěizhuāng shībài', zh:'家人认出了铁蛋。结尾用四个字给挑战下结论，像游戏里的结果提示。',
+    en:'His family recognized him. The closing caption, “Disguise failed,” delivers the punchline like a game result.',
+    example:'刚开口就被认出来了，伪装失败！', translation:'They recognized me the second I spoke. So much for my disguise!'
+  }
+};
+
+// Video 1, in the same order as its 12 RD_PAGES sections.
+var WATCH_PARTS = [
+  ['铁蛋的开场', 'Tyler’s introduction',
+    '铁蛋开玩笑说自己是“老内”。他在中国待了多久？',
+    'Tyler jokingly calls himself an “insider.” How long has he lived in China?'],
+  ['网友怎么说', 'What viewers say',
+    '按网友的说法，只听声音、不看头发，会觉得铁蛋像谁？',
+    'Who do viewers say Tyler sounds like if you can’t see his hair?'],
+  ['发起挑战', 'The challenge',
+    '铁蛋说“看看你们到底骗没骗我”。他打算怎么验证网友的话？',
+    'Tyler wonders if his viewers are kidding him. How will he put their claim to the test?'],
+  ['动手染发', 'Dyeing his hair',
+    '铁蛋说了两次“真凉”。他还怎么形容头皮的感觉？',
+    'Tyler says “That’s cold” twice. What else does he say about how his scalp feels?'],
+  ['看看效果', 'The new look',
+    '铁蛋说“挺帅的”。妻子觉得黑色让他的样子有什么变化？',
+    'Tyler thinks he looks good. What difference does his wife think the darker color makes?'],
+  ['夫妻拌嘴', 'A little banter',
+    '妻子问“给钱吗？”铁蛋怎么用一句话把这个玩笑接下去？',
+    'When his wife asks if she’ll get paid, how does Tyler keep the joke going?'],
+  ['变装继续', 'One more change',
+    '画面上的字把眼皮比作鳄鱼的嘴。铁蛋做了什么，让这个比喻好笑？',
+    'The on-screen text compares Tyler’s eyelids to a crocodile’s jaws. What does he do that makes it funny?'],
+  ['戴隐形眼镜', 'Putting in contacts',
+    '妻子说“别闭别闭”时，她想让铁蛋怎么配合？',
+    'When his wife says “Don’t close them,” what does she need Tyler to do?'],
+  ['孩子们来了', 'The kids arrive',
+    '女儿喊“爸爸”，儿子却说了什么？哪句话让你觉得他很惊讶？',
+    'His daughter calls out “Dad!” What does his son say that sounds surprised?'],
+  ['儿子的选择', 'His son’s choice',
+    '儿子更喜欢哪种发色？他接着问了什么，让你更确定？',
+    'Which hair color does his son prefer? What follow-up question gives you another clue?'],
+  ['假装问路', 'Asking for directions',
+    '铁蛋叫丈母娘“大婶”时，在假装什么人？',
+    'Why does Tyler call his mother-in-law “ma’am”? Who is he pretending to be?'],
+  ['挑战结果', 'The verdict',
+    '丈母娘说“我不认识你”。她后面哪句话能解释结尾的“伪装失败”？',
+    'His mother-in-law says, “I don’t know you.” What does she say next that explains the final caption, “Disguise failed”?']
+];
+
+var WATCH_DURATIONS={"f":[0.912,2.856,1.752,2.472,3.024,1.296,0.984,1.68,2.16,2.928,3.408,2.952,1.992,0.672,1.008,2.304,1.992,2.76,1.872,1.872,1.872,0.984,1.872,1.872,2.832,1.872,1.896,1.872,0.864,2.088,1.896,1.872,1.92,1.872,1.872,1.872,0.48,1.224,1.896,1.92,2.88,1.872,1.992,2.112,1.872,1.872,2.352,1.896,1.872,2.832,1.872,1.704,1.872,2.304,1.872,2.064,0.744,1.008,1.416,1.704,1.872,1.872,2.688,0.816,3.552,1.44,1.656,2.76,2.016,2.712,1.872,2.184,3.216,1.872,1.944,1.032,1.872,1.872,1.872,3.792,2.832,1.944,1.32,2.088,1.872,2.4,1.872,1.872,1.128],"m":[0.792,2.688,1.872,2.376,2.856,1.152,0.96,1.416,2.16,2.736,2.976,2.712,1.872,0.624,0.936,2.184,1.872,2.592,1.872,1.872,1.872,0.888,1.872,1.872,2.616,1.872,1.872,1.872,0.768,1.992,1.872,1.872,1.872,1.872,1.872,1.872,0.408,1.08,1.872,1.92,2.664,1.872,1.896,1.944,1.872,1.872,2.304,1.872,1.872,2.736,1.872,1.728,1.872,2.16,1.872,1.872,0.552,0.84,1.296,1.584,1.872,1.872,2.28,0.696,3.096,1.368,1.488,2.472,1.656,2.52,1.872,2.016,2.952,1.872,1.776,0.984,1.872,1.872,1.872,3.48,2.88,1.896,1.272,1.968,1.872,2.352,1.872,1.872,1.032]};
+
+// Optional local SRT/WebVTT sidecar. Match by cue order, not by subtitle wording.
+var WatchTimings = (function () {
+  function invalid(i) {
+    throw new Error('第 ' + (i + 1) + ' 句时间无效，请检查起止时间和顺序。 Invalid timing or order at cue ' + (i + 1) + '.');
+  }
+  function normalize(ranges, lines) {
+    if (!ranges.length || ranges.length !== lines.length) {
+      throw new Error('需要 ' + lines.length + ' 句字幕，已读到 ' + ranges.length + ' 句。 Expected ' + lines.length + ' cues, found ' + ranges.length + '.');
+    }
+    var out = [];
+    ranges.forEach(function (pair, i) {
+      if (!pair || !Number.isFinite(pair[0]) || !Number.isFinite(pair[1])) invalid(i);
+      var a = Math.round(pair[0] * 1000), b = Math.round(pair[1] * 1000);
+      if (pair[0] < 0 || !Number.isSafeInteger(a) || !Number.isSafeInteger(b) ||
+          b <= a || (i && a <= out[i - 1][0])) invalid(i);
+      if (i) out[i - 1][1] = Math.min(out[i - 1][1], a);
+      out.push([a, b]);
+    });
+    return out;
+  }
+  function seconds(s, i) {
+    var m = /^(?:(\d+):)?(\d{2}):(\d{2})(?:[.,](\d{1,3}))?$/.exec(s);
+    if (!m || +m[2] >= 60 || +m[3] >= 60) invalid(i);
+    return +(m[1] || 0) * 3600 + +m[2] * 60 + +m[3] + Number('0.' + (m[4] || '0'));
+  }
+  function parse(text, lines) {
+    var ranges = [];
+    String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim()
+      .split(/\n(?:[ \t]*\n)+/).forEach(function (block) {
+        block = block.trim();
+        if (!block || /^(?:NOTE|STYLE|REGION)(?:\s|$)/.test(block)) return;
+        var rows = block.split('\n');
+        if (/^WEBVTT(?:\s|$)/.test(rows[0])) {
+          if (block.indexOf('-->') === -1) return;
+          rows.shift();
+        }
+        var i = ranges.length, pos = rows[0].indexOf('-->') === -1 ? 1 : 0;
+        var times = /^\s*(\S+?)\s*-->\s*(\S+)(?:[ \t]+.*)?$/.exec(rows[pos] || '');
+        if (!times || rows.slice(pos + 1).some(function (r) { return r.indexOf('-->') !== -1; })) invalid(i);
+        ranges.push([seconds(times[1], i), seconds(times[2], i)]);
+      });
+    return normalize(ranges, lines).map(function (r) { return [r[0] / 1000, r[1] / 1000]; });
+  }
+  function stamp(ms) {
+    function two(n) { return n < 10 ? '0' + n : String(n); }
+    return two(Math.floor(ms / 3600000)) + ':' + two(Math.floor(ms / 60000) % 60) +
+      ':' + two(Math.floor(ms / 1000) % 60) + '.' + ('00' + ms % 1000).slice(-3);
+  }
+  function clean(s) {
+    return String(s || '').replace(/[\r\n]+/g, ' ').trim().replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function vtt(ranges, lines) {
+    return 'WEBVTT\n\n' + normalize(ranges, lines).map(function (r, i) {
+      var line = lines[i], en = clean(line.en);
+      return (line.n || i + 1) + '\n' + stamp(r[0]) + ' --> ' + stamp(r[1]) + '\n' +
+        clean(line.zh) + (en ? '\n' + en : '');
+    }).join('\n\n') + '\n';
+  }
+  return {parse: parse, vtt: vtt};
+})();
+
+// The six stages, raw cue IDs, and old bookmarks keep their original numbering.
+// Learner-facing numbering counts complete utterances, including short replies.
+var LISTEN_COURSES={"2":{"notes":[{"n":1,"zh":"挑战一个星期，只能嗦粉。","en":"My challenge for the week is to eat nothing but rice noodles.","simple":"这周我只能吃米粉。","key":[["嗦粉","suō fěn","to slurp rice noodles"],["只能","zhǐ néng","can only"]],"chunks":[["挑战一个星期，","a one-week challenge"],["只能嗦粉。","only rice noodles allowed"]],"tip":"只能 sets the rule. Listen for the stress on 嗦粉 to hear what he’ll be eating.","context":["开头直接说出挑战规则。","What would you put after 只能 in your own challenge?"]},{"n":2,"zh":"因为定居广西，就得嗦粉。","en":"Because I’ve settled in Guangxi, I have to slurp rice noodles.","simple":"我住在广西，当然得吃米粉。","key":[["定居","dìngjū","to settle somewhere"],["得","děi","have to"]],"chunks":[["因为定居广西，","since I’ve settled in Guangxi"],["就得嗦粉。","I have to slurp rice noodles"]],"tip":"Read 得 as děi before this action. 就得 makes a local habit sound like a requirement.","context":["他把爱吃粉说成在广西生活的条件。","Is he stating a real rule or joking about fitting in?"]},{"n":3,"zh":"哦，对了，包括那种粉。","en":"Oh, right, that kind counts too.","simple":"哦，还有那种粉也要吃。","key":[["对了","duì le","oh, by the way"],["包括","bāokuò","to include"]],"chunks":[["哦，对了，","oh, I almost forgot"],["包括那种粉。","that kind counts too"]],"tip":"对了 introduces an afterthought. 那种 points to a particular kind without naming it.","context":["画面里出现的螺蛳粉补上了他没说的名字。","Which dish does the video show when he says 那种?"]},{"n":4,"zh":"我还没有掌握嗦粉的精髓。","en":"I haven’t quite mastered the art of slurping noodles yet.","simple":"我还不太会嗦粉。","key":[["掌握","zhǎngwò","to master"],["精髓","jīngsuǐ","the essence or trick"]],"chunks":[["我还没有掌握","I haven’t mastered yet"],["嗦粉的精髓。","the secret to slurping noodles"]],"tip":"还没有 leaves room for improvement. The grand word 精髓 makes slurping sound like an art.","context":["他先让大家看表弟怎么吃，再拿自己作比较。","What does his cousin do that he wants to copy?"]},{"n":5,"zh":"我加油尝尝各种各样的粉。","en":"I’ll do my best to taste all kinds of noodles.","simple":"我要努力多试几种粉。","key":[["尝尝","chángchang","to give something a taste"],["各种各样","gè zhǒng gè yàng","all sorts of"]],"chunks":[["我加油","I’ll do my best"],["尝尝","try a taste of"],["各种各样的粉。","all sorts of noodles"]],"tip":"Repeating 尝 suggests trying a little. 加油 sounds like a quick pep talk to himself.","context":["几种粉的画面让人期待接下来的挑战。","Which kind would you like to try first?"]},{"n":6,"zh":"第一天，卷筒粉。","en":"Day one, rice noodle rolls.","simple":"第一天吃卷筒粉。","key":[["卷筒粉","juǎntǒngfěn","filled rice noodle rolls"]],"chunks":[["第一天，","day one"],["卷筒粉。","rice noodle rolls"]],"tip":"The day and dish alone make a spoken heading. You can supply 吃 between them.","context":["他指着招牌介绍第一道粉。","Which words on the sign match the dish he names?"]},{"n":7,"zh":"很有意思的特色粉。","en":"What an interesting local noodle dish!","simple":"这种当地的粉很特别。","key":[["有意思","yǒu yìsi","interesting"],["特色","tèsè","distinctive local style"]],"chunks":[["很有意思的","very interesting"],["特色粉。","a local noodle specialty"]],"tip":"Listen for 的 linking the description to the food. 特色粉 is the thing being described.","context":["他先说特别，暂时没评价好不好吃。","Does he tell you how it tastes yet?"]},{"n":8,"zh":"一天吃三顿可以吧？","en":"Eating it three meals a day is fine, right?","simple":"一天三餐都吃这个，行吗？","key":[["顿","dùn","counter for meals"],["可以吧","kěyǐ ba","that’s okay, right?"]],"chunks":[["一天吃三顿","eat it three times a day"],["可以吧？","that’s fine, right?"]],"tip":"吧 asks for agreement. Compare 可以吗, which leaves the answer more open.","context":["博主先试探摊主，看她是否同意。","What answer does he seem to expect?"]},{"n":9,"zh":"反正你不见腻，你就可以吃三顿的。","en":"As long as you don’t get sick of it, you can eat it three times a day.","simple":"只要没吃腻，一天就可以吃三次。","key":[["反正","fǎnzhèng","anyway"],["腻","nì","tired of a food"]],"chunks":[["反正","anyway"],["你不见腻，","if you don’t tire of it"],["你就可以吃三顿的。","you can have it for all three meals"]],"tip":"Here 不见腻 means 不觉得腻. Listen for 就 to hear what follows from that condition.","context":["摊主把选择交给他，看他自己会不会吃腻。","What condition does the stall owner add?"]},{"n":10,"zh":"早午晚饭都可以吃，粉店他都不会关门的。","en":"You can have it for breakfast, lunch and dinner. The noodle shops never close.","simple":"三顿饭都能吃到粉，粉店一直开着。","key":[["都","dōu","all"],["关门","guān mén","to close for business"]],"chunks":[["早午晚饭","breakfast, lunch and dinner"],["都可以吃，","it works for all three"],["粉店他都不会关门的。","the noodle shops never close"]],"tip":"The first 都 gathers the three meals together. 粉店 starts a new topic in the second half.","context":["他用夸张的说法强调什么时候都能吃到粉。","What makes three noodle meals a day sound possible?"]},{"n":11,"zh":"我要了一个玉米肉的，一个豆角肉的。","en":"I got one with corn and pork, and one with green beans and pork.","simple":"我点了两份，一份玉米肉，一份豆角肉。","key":[["要","yào","to order here"],["豆角","dòujiǎo","green beans"]],"chunks":[["我要了","I ordered"],["一个玉米肉的，","one with corn and pork"],["一个豆角肉的。","one with green beans and pork"]],"tip":"Each 的 stands in for a rice roll with that filling. The shared dish name can drop out.","context":["店里的人已经知道他点的是卷筒粉。","What food could you put back after each 的?"]},{"n":12,"zh":"这个东西算嗦吗？","en":"Does this count as slurping?","simple":"这样吃也叫嗦吗？","key":[["算","suàn","to count as"],["嗦","suō","to slurp"]],"chunks":[["这个东西","this thing"],["算嗦吗？","does it count as slurping?"]],"tip":"Use 算…吗 to ask whether something fits a category. The roll’s shape makes that a real question.","context":["他拿着很粗的卷筒粉，开始怀疑规则。","Would you count a bite of a rice roll as a slurp?"]},{"n":13,"zh":"第一天就挑战嗦那么粗的。","en":"On day one I’m already trying to slurp such thick ones.","simple":"第一天就要嗦这么粗的粉。","key":[["就","jiù","already"],["粗","cū","thick"]],"chunks":[["第一天就","on the very first day"],["挑战嗦","take on slurping"],["那么粗的。","one that thick"]],"tip":"就 after 第一天 signals that the hard part came surprisingly early. 的 stands for 粉.","context":["夸张的吃东西声把难度放大了。","How do the sound effects change the joke?"]},{"n":14,"zh":"我嗦了吗？","en":"Did I slurp it?","simple":"我刚才算嗦了吗？","key":[["嗦","suō","to slurp"]],"chunks":[["我嗦了","did I slurp it"],["吗？","yes or no?"]],"tip":"了 points back to the attempt we just saw. 吗 asks someone to judge it.","context":["博主请朋友当裁判。","If you were the judge, how would you answer?"]},{"n":15,"zh":"嗦粉失败。","en":"Slurping challenge failed.","simple":"你没嗦成功。","key":[["失败","shībài","to fail"]],"chunks":[["嗦粉","noodle slurping"],["失败。","failed"]],"tip":"A task followed by 失败 sounds like a game result. No subject is needed.","context":["朋友在画面外用四个字宣布结果。","What makes this sound like a verdict?"]},{"n":16,"zh":"嗦了一点啊！","en":"I slurped a little!","simple":"我还是嗦了一点的！","key":[["一点","yìdiǎn","a little"],["啊","a","particle adding emphasis"]],"chunks":[["嗦了","I did slurp"],["一点啊！","a little!"]],"tip":"一点 concedes it was only a little. The final 啊 pushes back against the verdict.","context":["他不服气，想让朋友算他成功了一点。","Which words admit he only partly succeeded?"]},{"n":17,"zh":"很好吃。","en":"Very tasty.","simple":"味道很好。","key":[["好吃","hǎochī","tasty"]],"chunks":[["很","very"],["好吃。","tasty"]],"tip":"好吃 evaluates food. The repeated captions make this short compliment feel much stronger.","context":["嗦粉没成功，味道却得了九分。","Which score on screen backs up his verdict?"]},{"n":18,"zh":"第二天，生榨粉。","en":"Day two, freshly pressed rice noodles.","simple":"第二天吃生榨粉。","key":[["生榨粉","shēngzhàfěn","freshly pressed rice noodles"]],"chunks":[["第二天，","day two"],["生榨粉。","freshly pressed rice noodles"]],"tip":"Listen for 第 plus a number and 天. Only the day and dish change in this recurring introduction.","context":["新的一天也换了一种粉。","How does this introduction echo day one?"]},{"n":19,"zh":"我这是第一次吃，听说特别酸。","en":"This is my first time eating it. I heard it’s especially sour.","simple":"我没吃过，听别人说很酸。","key":[["第一次","dì yī cì","first time"],["听说","tīngshuō","to hear that"]],"chunks":[["我这是第一次吃，","it’s my first time trying this"],["听说特别酸。","I hear it’s very sour"]],"tip":"听说 flags secondhand information. He can describe an expectation before he takes a bite.","context":["他说的是别人告诉他的味道。","Has he tasted the sourness himself yet?"]},{"n":20,"zh":"酸的窝，你吃过吗？","en":"It’s sour, you know. Have you had it?","simple":"这个有点酸哦，你以前吃过吗？","key":[["酸","suān","sour"],["吃过","chī guo","to have tried before"]],"chunks":[["酸的窝，","it’s sour, you know"],["你吃过吗？","have you tried it before?"]],"tip":"窝 spells out a conversational sound here, much like 哦. 过 asks about prior experience.","context":["店主先提醒味道，再问他熟不熟悉。","Why might the shop owner ask this before serving him?"]},{"n":21,"zh":"酸的？？","en":"Sour??","simple":"你说它是酸的？","key":[["酸的","suān de","sour"]],"chunks":[["酸的？？","sour?!"]],"tip":"He echoes one description with rising intonation. That alone can ask for confirmation.","context":["他重复店主刚说的味道，显得很惊讶。","Try saying 酸的 once in surprise and once as a statement."]},{"n":22,"zh":"本身就是酸的。","en":"It’s naturally sour.","simple":"这种粉本来就酸。","key":[["本身","běnshēn","in itself"],["就是","jiù shì","simply is"]],"chunks":[["本身","by nature"],["就是酸的。","it’s sour"]],"tip":"本身就 presents a feature as part of the food itself. The owner treats the sourness as expected.","context":["店主在解释这种粉本来的味道。","Why does the owner sound less surprised than the creator?"]},{"n":23,"zh":"就是那个味道，那种发酵的味道。","en":"It’s that smell, that fermented smell.","simple":"就是那种发酵后的味道。","key":[["发酵","fājiào","to ferment"],["味道","wèidao","smell or taste"]],"chunks":[["就是那个味道，","it’s that smell"],["那种发酵的味道。","that fermented smell"]],"tip":"He starts with a vague 那个 and then names the smell more precisely. This is a natural spoken repair.","context":["变绿的脸让人以为他不喜欢这种味道。","What reaction would you predict from the green face?"]},{"n":24,"zh":"嗯，这个不错啊。","en":"Mm, this is not bad.","simple":"嗯，这个挺好吃。","key":[["不错","búcuò","pretty good"]],"chunks":[["嗯，","mm"],["这个不错啊。","this is pretty good!"]],"tip":"不错 is a common compliment. The pause before 这个 and final 啊 suggest pleasant surprise.","context":["尝过以后，他的评价比表情暗示的更好。","How does his verdict compare with the earlier visual effect?"]},{"n":25,"zh":"有一点酸的，但是我特别能接受。","en":"It’s a little sour, but I’m totally fine with it.","simple":"有点酸，不过我完全吃得惯。","key":[["有一点","yǒu yìdiǎn","a little"],["能接受","néng jiēshòu","to be fine with"]],"chunks":[["有一点酸的，","it’s a little sour"],["但是","but"],["我特别能接受。","I’m completely fine with it"]],"tip":"Listen after 但是 for his main judgment. 特别 strengthens how well he handles the sourness.","context":["他承认有酸味，也说自己吃得惯。","Does the sourness put him off?"]},{"n":26,"zh":"第三天了，我们继续好好嗦。","en":"Day three already! Let’s keep working on our slurping.","simple":"到第三天了，咱们接着嗦粉吧。","key":[["继续","jìxù","to continue"],["好好","hǎohāo","properly, with care"]],"chunks":[["第三天了，","it’s day three"],["我们继续","let’s keep going"],["好好嗦。","and give slurping our best shot"]],"tip":"了 marks the arrival of another day. 好好 before a verb encourages doing it properly.","context":["他用我们把观众也带进挑战。","Who might 我们 include besides the creator?"]},{"n":27,"zh":"哇，好辣！","en":"Wow, that’s spicy!","simple":"哇，太辣了！","key":[["好辣","hǎo là","so spicy"]],"chunks":[["哇，","wow"],["好辣！","so spicy!"]],"tip":"好 before an adjective means “so” in an exclamation. Listen to how strongly he says 辣.","context":["脸变红、耳朵冒烟都在强调辣。","Which visual effect tells you how spicy it feels?"]},{"n":27,"zh":"这是微辣吗？","en":"Is this really what they call mild?","simple":"这真的只是一点点辣吗？","key":[["微辣","wēilà","mildly spicy"]],"chunks":[["这是","is this"],["微辣吗？","mildly spicy?"]],"tip":"微 means “slightly.” His reaction makes this question sound skeptical.","context":["他说微辣时，表情却像是辣坏了。","Would you take 微辣 literally after his reaction?"]},{"n":28,"zh":"老友其实我都搞不清楚，它里面都有什么样的东西。","en":"Honestly, I can’t even tell what goes into laoyou noodles.","simple":"我其实不清楚老友粉里有什么。","key":[["搞不清楚","gǎo bu qīngchu","can’t figure out"],["里面","lǐmiàn","inside"]],"chunks":[["老友","as for laoyou noodles"],["其实我都搞不清楚，","I honestly can’t even tell"],["它里面都有什么样的东西。","what all goes into them"]],"tip":"老友 introduces the dish. The first 都 adds emphasis, and the second asks about the whole range of ingredients.","context":["脑袋旁边的乱线表现了他的困惑。","What is he puzzled about, the recipe or the name?"]},{"n":29,"zh":"但是我吃得少的原因，就是因为我老婆总是吓我。","en":"But the reason I eat it so little is that my wife always scares me.","simple":"我很少吃，因为我老婆老是吓我。","key":[["原因","yuányīn","reason"],["吓","xià","to scare"]],"chunks":[["但是我吃得少的原因，","but the reason I rarely have it"],["就是因为","comes down to this"],["我老婆总是吓我。","my wife keeps scaring me"]],"tip":"The spoken pairing 原因…就是因为 gives the reason extra buildup. 总是 makes it a recurring event.","context":["他把很少吃老友粉的原因推到妻子身上。","Who gets the blame in his version of the story?"]},{"n":30,"zh":"酸笋在你最讨厌的排行榜排第几啊？","en":"Where do pickled bamboo shoots rank on your most-hated list?","simple":"你最讨厌的东西里，酸笋排第几？","key":[["酸笋","suānsǔn","pickled bamboo shoots"],["排第几","pái dì jǐ","where does it rank"]],"chunks":[["酸笋","pickled bamboo shoots"],["在你最讨厌的排行榜","on your list of least favorite things"],["排第几啊？","where do they rank?"]],"tip":"第几 asks for a position. The joke depends on noticing 讨厌 before you hear the ranking.","context":["这张排行榜比的是讨厌的程度。","Would first place be a compliment on this list?"]},{"n":31,"zh":"第一。","en":"Number one.","simple":"我最讨厌酸笋。","key":[["第一","dì yī","first place"]],"chunks":[["第一。","number one"]],"tip":"The question supplies the missing verb and the item being ranked. A number is enough to answer.","context":["妻子伸出一根手指，答案很干脆。","What does her raised finger tell you about the bamboo shoots?"]},{"n":32,"zh":"吃完了。","en":"All done.","simple":"我吃完了。","key":[["吃完","chī wán","to finish eating"]],"chunks":[["吃完了。","all done"]],"tip":"完 after 吃 gives the result. Compare 吃了, which only tells you he ate.","context":["说完这句，他就要给出评价。","What has he finished doing?"]},{"n":32,"zh":"没有生榨粉好吃，但是还可以。","en":"It’s not as tasty as the freshly pressed noodles, but it’s okay.","simple":"比不上生榨粉，不过还不错。","key":[["没有","méiyǒu","not as…as"],["还可以","hái kěyǐ","pretty decent"]],"chunks":[["没有生榨粉好吃，","not as tasty as the fresh-pressed noodles"],["但是还可以。","but still okay"]],"tip":"A 没有 B 好吃 puts B ahead of A. Here A is the dish he just finished.","context":["他先比较，再用还可以缓和批评。","Which dish would he rank higher?"]},{"n":33,"zh":"听说第一口怀疑人生，第二口有点意思，然后第三口就是完了，上瘾了。","en":"I hear the first bite makes you question your life choices, the second gets you interested, and by the third, you’re hooked.","simple":"听说第一口觉得怪，第二口觉得不错，第三口就停不下来了。","key":[["怀疑人生","huáiyí rénshēng","to question your life choices"],["上瘾","shàngyǐn","to get hooked"]],"chunks":[["听说","I hear"],["第一口怀疑人生，","bite one makes you question your life choices"],["第二口有点意思，","bite two is intriguing"],["然后第三口就是完了，","and by bite three it’s all over"],["上瘾了。","you’re hooked"]],"tip":"Count the three 口 as you listen. 完了 sounds ominous until 上瘾了 reveals the punchline.","context":["他用三口讲出从怀疑到喜欢的变化。","At which bite does curiosity turn into craving?"]},{"n":34,"zh":"但是我才不信，自己体验一下再说。","en":"But I don’t believe it. I’ll try it myself first.","simple":"我才不相信呢，先自己试试吧。","key":[["才不","cái bù","no way"],["再说","zài shuō","decide later"]],"chunks":[["但是我才不信，","but I don’t buy that"],["自己体验一下","let me try it myself"],["再说。","before I decide"]],"tip":"才不 is a forceful rejection. Doing something first and adding 再说 postpones judgment.","context":["他不急着相信别人，想亲自试试。","How would his tone change if he dropped 才?"]},{"n":35,"zh":"这个是不是不加酸笋就会被嫌弃？","en":"If I don’t add pickled bamboo shoots, will people look down on me?","simple":"要是不加酸笋，别人会嫌弃我吗？","key":[["加","jiā","to add"],["嫌弃","xiánqì","to look down on"]],"chunks":[["这个是不是","is it true that"],["不加酸笋","if I skip the bamboo shoots"],["就会被嫌弃？","people will judge me?"]],"tip":"是不是 frames the whole question. 被嫌弃 puts the focus on the person who might be judged.","context":["他开玩笑地担心自己的吃法不够地道。","What choice does he think other diners might judge?"]},{"n":36,"zh":"我不怕，因为比利时人法国人也吃螺，甚至吃蜗牛。","en":"I’m not scared. Belgians and French people eat snails too, even land snails.","simple":"我不怕，欧洲也有人吃螺，连蜗牛都吃。","key":[["螺","luó","snail"],["甚至","shènzhì","even"],["蜗牛","wōniú","land snail"]],"chunks":[["我不怕，","I’m not afraid"],["因为比利时人法国人","because Belgians and French people"],["也吃螺，","eat snails too"],["甚至吃蜗牛。","even land snails"]],"tip":"也 builds a point of comparison. 甚至 adds an example he expects to sound more surprising.","context":["他用熟悉的食物来给自己打气。","Which comparison makes the dish seem familiar to him?"]},{"n":37,"zh":"一点都不臭啊！","en":"It doesn’t stink at all!","simple":"一点臭味也没有！","key":[["一点都不","yìdiǎn dōu bù","not at all"],["臭","chòu","smelly"]],"chunks":[["一点都不","not at all"],["臭啊！","stinky!"]],"tip":"一点都不 before an adjective gives a strong negative. Try swapping 臭 for 辣.","context":["他说的跟之前听说的正好相反。","How would you say the dish isn’t spicy at all?"]},{"n":37,"zh":"我是不是感冒了？","en":"Do I have a cold?","simple":"难道我感冒了吗？","key":[["感冒","gǎnmào","to have a cold"]],"chunks":[["我是不是","could it be that I"],["感冒了？","have caught a cold?"]],"tip":"是不是 introduces a guess. 了 suggests that he might have developed a cold.","context":["闻不到臭味，他反过来怀疑自己的鼻子。","Why does he suddenly bring up a cold?"]},{"n":38,"zh":"怎么一点都不臭啊？","en":"How come it doesn’t stink at all?","simple":"怎么完全没有臭味？","key":[["怎么","zěnme","how come"],["一点都不","yìdiǎn dōu bù","not at all"]],"chunks":[["怎么","how come"],["一点都不臭啊？","it doesn’t stink at all?"]],"tip":"怎么 asks why reality differs from what he expected. 啊 lets his puzzlement show.","context":["他把刚才的感叹又说了一遍，这次变成疑问。","How does adding 怎么 turn the exclamation into a question?"]},{"n":38,"zh":"我听说很臭的。","en":"I heard it was really smelly.","simple":"别人跟我说它很臭。","key":[["听说","tīngshuō","to be told"],["臭","chòu","smelly"]],"chunks":[["我听说","I heard"],["很臭的。","it was really smelly"]],"tip":"The final 的 adds insistence to what he heard. Compare this with his own observation.","context":["他强调之前的传闻，顾客却笑了。","Whose experience is he reporting here?"]},{"n":39,"zh":"臭什么？？","en":"Stink? What stink?","simple":"哪里臭了？","key":[["什么","shénme","what, used here to push back"]],"chunks":[["臭什么？？","what stink?!"]],"tip":"An adjective followed by 什么 can challenge the idea itself. The employee is pushing back on 臭.","context":["店员不认同他的说法，反问了一句。","Does the employee want a list of smells?"]},{"n":40,"zh":"你觉得好吃吗？","en":"Do you think it’s tasty?","simple":"你喜欢这个味道吗？","key":[["觉得","juéde","to think or feel"],["好吃","hǎochī","tasty"]],"chunks":[["你觉得","do you think"],["好吃吗？","it tastes good?"]],"tip":"With 你觉得, the question invites a personal opinion. 好吃 focuses on taste.","context":["店员把话题从闻起来怎么样转到吃起来怎么样。","Which sense is the employee asking about now?"]},{"n":41,"zh":"好吃啊。","en":"Yes, it’s tasty.","simple":"嗯，挺好吃的。","key":[["好吃","hǎochī","tasty"]],"chunks":[["好吃","it’s delicious"],["啊。","of course!"]],"tip":"Echoing 好吃 answers the previous question directly. 啊 makes the agreement sound lively.","context":["他顺着店员的问题肯定了味道。","Which words does he repeat from the question?"]},{"n":42,"zh":"老友粉比这个可怕。","en":"Laoyou noodles are scarier than this.","simple":"我觉得老友粉更吓人。","key":[["比","bǐ","than"],["可怕","kěpà","scary"]],"chunks":[["老友粉","laoyou noodles"],["比这个","compared with this dish"],["可怕。","are scarier"]],"tip":"A 比 B 可怕 means A is scarier. 这个 points to the luosifen he’s eating now.","context":["他用可怕夸张地比较两次吃粉的体验。","Which earlier dish gave him a bigger scare?"]},{"n":43,"zh":"螺蛳粉的味道我能给8.5/10。","en":"I’d give the luosifen 8.5 out of 10 for flavor.","simple":"十分满分，我给螺蛳粉八点五分。","key":[["螺蛳粉","luósīfěn","luosifen, rice noodles in river snail broth"],["给","gěi","to award"]],"chunks":[["螺蛳粉的味道","as for the taste of luosifen"],["我能给","I’d give it"],["8.5/10。","eight and a half out of ten"]],"tip":"The food comes first as the topic, followed by the score. You can say 十分满分，我给八点五分.","context":["他竖起大拇指，配合较高的评分。","Does his gesture match the score?"]},{"n":44,"zh":"但是，有一说一啊，我刚才上厕所了。","en":"But, to be honest, I just went to the toilet.","simple":"不过说实话，我刚去过厕所。","key":[["有一说一","yǒu yī shuō yī","honestly"],["刚才","gāngcái","just now"]],"chunks":[["但是，","but"],["有一说一啊，","to be honest"],["我刚才上厕所了。","I just went to the bathroom"]],"tip":"有一说一 signals a candid aside. After a high score, 但是 prepares us for a catch.","context":["他突然提到厕所，给下一句笑话做铺垫。","What makes this shift in topic unexpected?"]},{"n":45,"zh":"可能这就是传说中的螺蛳粉味。","en":"Maybe that’s the legendary luosifen smell.","simple":"这可能就是大家常说的螺蛳粉的气味。","key":[["传说中","chuánshuō zhōng","much talked about"],["味","wèi","smell here"]],"chunks":[["可能这就是","maybe this is"],["传说中的","the legendary"],["螺蛳粉味。","smell of luosifen"]],"tip":"味 can refer to a smell. The bathroom remark and his earlier search for a stink give it a comic double meaning.","context":["开头没闻到的气味，到这里成了笑点。","Which earlier question about the smell does this joke bring back?"]},{"n":46,"zh":"第五天我们继续吃。","en":"On day five we keep eating.","simple":"第五天，接着吃粉。","key":[["第五天","dì wǔ tiān","day five"],["继续","jìxù","to continue"]],"chunks":[["第五天","on day five"],["我们继续吃。","we keep eating"]],"tip":"Time comes before the subject here. 继续 links the new day to the same weeklong challenge.","context":["他没有说菜名，字幕补上了羊肉粉。","What extra information does the day-five caption give you?"]},{"n":47,"zh":"正好今天可以吃带汤的，因为这几天胃要休息一下。","en":"Today’s just right for noodles in broth. After the past few days, my stomach needs a break.","simple":"今天刚好能吃汤粉，让胃休息一下。","key":[["正好","zhènghǎo","just right"],["带汤的","dài tāng de","the kind served in broth"]],"chunks":[["正好今天可以吃","luckily today I can have"],["带汤的，","the kind with broth"],["因为这几天","because after these past few days"],["胃要休息一下。","my stomach needs a break"]],"tip":"带汤的 stands for noodles with broth. 正好 suggests that the timing suits him perfectly.","context":["他说胃也要休息，暗示前几天吃得很辛苦。","Why does a bowl of soup sound especially welcome today?"]},{"n":48,"zh":"广西人喝汤是不需要勺子的。","en":"Guangxi people don’t need a spoon to drink soup.","simple":"在广西，喝汤可以不用勺子。","key":[["需要","xūyào","to need"],["勺子","sháozi","spoon"]],"chunks":[["广西人喝汤","when people in Guangxi drink soup"],["是不需要勺子的。","they don’t need a spoon"]],"tip":"是…的 makes the statement sound emphatic. Keep the whole phrase 不需要 together as you listen.","context":["表弟用肯定的语气开玩笑，说起当地吃法。","How could you describe your own habit without speaking for everyone?"]},{"n":49,"zh":"第六天我们吃了玉林牛巴粉。","en":"On day six we ate Yulin dried-beef noodles.","simple":"第六天，我们尝了玉林的牛巴粉。","key":[["玉林","Yùlín","Yulin, a city in Guangxi"],["牛巴粉","niúbāfěn","rice noodles with dried beef"]],"chunks":[["第六天","on day six"],["我们吃了","we had"],["玉林牛巴粉。","Yulin rice noodles with dried beef"]],"tip":"Read the place name 玉林 first, then the dish 牛巴粉. A place can modify a food name directly.","context":["菜名前面加地名，点出地方特色。","Which part of the dish name tells you where it comes from?"]},{"n":50,"zh":"我无论是嗦粉还是吃面，越宽我就越喜欢。","en":"Whether I’m slurping rice noodles or eating wheat noodles, the wider they are, the more I like them.","simple":"米粉和面条我都爱吃宽的，越宽越好。","key":[["无论","wúlùn","regardless of"],["还是","háishi","or, linking alternatives"],["越","yuè","the more, used in pairs"]],"chunks":[["我无论是嗦粉","whether I’m slurping rice noodles"],["还是吃面，","or eating wheat noodles"],["越宽","the wider they are"],["我就越喜欢。","the more I like them"]],"tip":"Listen for the two alternatives after 无论 and 还是. Then pair the two 越 to hear how width affects his preference.","context":["他把两类面食放在一起说，强调共同的喜好。","Try replacing 宽 with 辣 to describe a different preference."]},{"n":51,"zh":"唯一的缺点就是这个牛巴，嗦两分钟，剔两个小时牙。","en":"My only complaint is the dried beef. Two minutes of slurping, two hours of picking my teeth!","simple":"牛巴容易塞牙，吃得快，剔牙却要很久。","key":[["缺点","quēdiǎn","drawback"],["剔","tī","to pick, as in 剔牙 (pick one’s teeth)"]],"chunks":[["唯一的缺点","the only drawback"],["就是这个牛巴，","is this dried beef"],["嗦两分钟，","two minutes of slurping"],["剔两个小时牙。","two hours of picking my teeth"]],"tip":"剔牙 splits around the duration 两个小时. The repeated 两 sets up the contrast between minutes and hours.","context":["他夸大剔牙的时间，逗大家笑。","Which two time units make the joke work?"]},{"n":52,"zh":"第七天吃了炒粉虫，拍个照给我妈妈，吓她一下。","en":"On day seven I had stir-fried worm-shaped noodles. I’ll take a picture to give my mom a little scare.","simple":"最后一天吃炒粉虫，我要拍照吓吓妈妈。","key":[["炒粉虫","chǎo fěnchóng","stir-fried worm-shaped rice noodles"],["拍个照","pāi ge zhào","to snap a photo"]],"chunks":[["第七天吃了炒粉虫，","on day seven I had stir-fried worm-shaped noodles"],["拍个照给我妈妈，","I’ll take a photo for my mom"],["吓她一下。","to give her a little scare"]],"tip":"拍个照 sounds casual. 一下 keeps the scare playful. 粉虫 are noodles shaped like little worms.","context":["粉虫的名字和形状让这个恶作剧有了可能。","What might his mother think she sees in the photo?"]},{"n":53,"zh":"这几天我真的感觉我可以继续吃米粉，因为根本就吃不腻。","en":"After this week I really think I could keep eating rice noodles. I just never get tired of them.","simple":"我觉得还能接着吃米粉，怎么吃也不腻。","key":[["根本就","gēnběn jiù","absolutely, for emphasis"],["吃不腻","chī bu nì","to never tire of eating something"]],"chunks":[["这几天我真的感觉","after these days I really feel"],["我可以继续吃米粉，","I could keep eating rice noodles"],["因为根本就吃不腻。","because I never get tired of them"]],"tip":"吃不腻 says he can keep eating without getting tired of it. 根本就 strengthens that negative result.","context":["这句话回应了第一天摊主说的吃腻。","How does his answer connect to the stall owner’s condition on day one?"]},{"n":54,"zh":"都还没吃砂锅粉、烧鸭粉、肠粉、桂林米粉、杀猪粉，还有很多很多粉。","en":"I still haven’t eaten clay-pot noodles, roast-duck noodles, rice rolls, Guilin noodles, pork noodles, and lots and lots more.","simple":"还有很多种粉我没试过。","key":[["还没","hái méi","haven’t yet"],["砂锅","shāguō","clay pot"],["烧鸭","shāoyā","roast duck"]],"chunks":[["都还没吃","I haven’t even tried"],["砂锅粉、烧鸭粉、","clay-pot noodles, roast-duck noodles"],["肠粉、桂林米粉、杀猪粉，","rice rolls, Guilin rice noodles, pork noodles"],["还有很多很多粉。","and there are so many more"]],"tip":"还没吃 applies to the whole list. The repeated 很多 makes it sound as though the list could go on forever.","context":["屏幕上的菜名一个个出现，说明一个星期也吃不完。","Can you catch two dish names before the next caption appears?"]},{"n":55,"zh":"下周再见！","en":"See you next week!","simple":"我们下个星期再见！","key":[["下周","xià zhōu","next week"],["再见","zàijiàn","see you"]],"chunks":[["下周","next week"],["再见！","see you!"]],"tip":"Put a time before 再见 to suggest when you’ll meet again. Try 明天见 for tomorrow.","context":["他用下周暗示还会有新内容。","When does he invite the audience back?"]},{"n":56,"zh":"关注我！","en":"Follow me!","simple":"别忘了关注我的账号！","key":[["关注","guānzhù","to follow an account"]],"chunks":[["关注","follow"],["我！","me!"]],"tip":"On social media, 关注我 asks viewers to follow an account. The short verb-plus-object line is a direct invitation.","context":["画面还提醒大家点赞、评论。","Which action does he say aloud, and which ones appear only on screen?"]}],"parts":[["一周只吃粉","A week of noodles","他说自己还没学会什么？","What does he say he hasn’t mastered yet?"],["卷筒粉有多粗？","A very wide noodle","一天三顿都吃粉，店家觉得可以吗？","What does the vendor say about eating noodles for every meal?"],["这算嗦粉吗？","Does that count?","他说自己失败了。旁边的人同意吗？","He calls it a failure. Does the other speaker agree?"],["第一次吃生榨粉","A sour first bite","听说特别酸，他尝过以后怎么说？","He’s heard it’s very sour. What does he say after a bite?"],["微辣有多辣？","How mild is mild?","他为什么问“这是微辣吗”？","Why does he question the word “mild”?"],["螺蛳粉臭不臭？","A surprising smell","他为什么怀疑自己感冒了？","Why does he wonder if he has a cold?"],["给螺蛳粉打分","Rating the noodles","打完分，他又补了一句什么玩笑？","What joke does he add after giving his score?"],["最后三天","The final three days","他说嗦两分钟、剔两个小时牙。牛巴吃起来怎么样？","What do two minutes of slurping and two hours of flossing tell you about the beef?"],["一周后还想吃吗？","Still hungry for more?","他列出一长串粉名，想说明什么？","Why does he list so many more kinds of noodles?"]],"durations":{"f":[3.12,3.072,3.048,2.712,2.904,2.424,2.28,2.304,3.576,4.08,3.672,2.088,2.736,1.872,1.872,1.872,1.872,2.4,3.528,2.352,1.872,1.944,3.6,2.16,3.528,3.144,3.576,4.752,5.304,3.912,1.872,4.824,6.912,3.72,3.552,5.256,3.816,4.056,1.872,1.944,1.872,2.4,3.672,3.984,3.264,2.496,5.064,3.216,3.144,4.368,5.568,4.992,5.688,7.632,1.872,1.872],"m":[2.952,2.856,2.856,2.688,2.832,2.16,2.16,2.16,3.168,3.96,3.264,2.16,2.736,1.872,1.872,1.56,1.872,2.16,3.12,2.256,1.872,1.896,3.144,1.896,3.096,2.784,3.264,4.32,4.752,3.672,1.872,4.296,6.384,3.528,3.432,4.632,3.624,3.792,1.872,1.872,1.872,2.184,3.288,3.648,3.168,2.256,4.512,2.856,2.952,4.176,5.016,4.464,5.4,7.128,1.872,1.872]},"cuts":{"f":{"27":1.68,"32":1.32,"37":1.75,"38":1.96},"m":{"27":1.57,"32":1.27,"37":1.75,"38":1.91}}},"3":{"notes":[{"n":1,"zh":"我牙齿都快掉了，它甜到这个程度。","en":"It’s so sweet my teeth are about to fall out!","simple":"甜得我牙都要掉了。","key":[["程度","chéngdù","degree, extent"]],"chunks":[["我牙齿都快掉了，","my teeth are about to fall out"],["它甜到这个程度。","that’s how sweet it is"]],"tip":"快…了 means something is about to happen. The speaker gives the exaggerated result first, then tells you why.","context":["流泪特效配上“掉牙”，一开场就把甜味夸大了。","Do the tears and the line about teeth sound serious or playful?"]},{"n":2,"zh":"没有比这个更好吃的。","en":"Nothing tastes better than this.","simple":"这是最好吃的。","key":[["好吃","hǎochī","tasty"]],"chunks":[["没有","there’s nothing"],["比这个","compared with this"],["更好吃的。","that tastes better"]],"tip":"没有比 X 更…的 puts X at the top. The final 的 stands in for the thing being compared.","context":["先说“最好吃”，把食物的名字留到后面。","Which food do you think this praise is for?"]},{"n":3,"zh":"世界上最好吃的东西就是这些。","en":"These are the tastiest things in the world.","simple":"这些东西最好吃。","key":[["就是","jiùshì","are exactly"]],"chunks":[["世界上","in the world"],["最好吃的东西","the tastiest things"],["就是这些。","are these right here"]],"tip":"最 goes directly before 好吃. 的 links the description to 东西.","context":["“这些”指向镜头前的食物，要结合画面来理解。","What is he showing you as he says 这些?"]},{"n":4,"zh":"今天给你们去德国的超市花一百块钱，看一下能买什么呢？","en":"Let’s see what 100 yuan can buy at a German supermarket.","simple":"今天我去德国超市，看看一百元能买什么。","key":[["超市","chāoshì","supermarket"],["块钱","kuài qián","yuan, in everyday speech"]],"chunks":[["今天给你们去德国的超市","today I’m taking you to a German supermarket"],["花一百块钱，","to spend 100 yuan"],["看一下","let’s see"],["能买什么呢？","what that can buy"]],"tip":"看一下 makes this an invitation to find out together. The question word 什么 stays after 买.","context":["他举起一百元，让大家马上看懂这次挑战的规则。","How does holding up the banknote help explain the challenge?"]},{"n":5,"zh":"呃，100块钱要先汇到欧元，不然的话这个他不给我们东西。","en":"Uh, we have to change the 100 yuan into euros first or they won’t sell us anything.","simple":"先把钱换成欧元，才能买东西。","key":[["欧元","ōuyuán","euro"],["不然的话","bùrán de huà","otherwise"]],"chunks":[["呃，100块钱","uh, the 100 yuan"],["要先汇到欧元，","has to be converted into euros first"],["不然的话","otherwise"],["这个他不给我们东西。","they won’t give us anything"]],"tip":"先 marks the first step. For changing currency, try 把人民币换成欧元. 这个 here buys the speaker time.","context":["他用“不给我们东西”开玩笑，顺便解释为什么要换钱。","How would you explain the currency exchange in one short sentence?"]},{"n":6,"zh":"所以14欧。","en":"So that comes to 14 euros.","simple":"换完是十四欧元。","key":[["欧","ōu","short for euro"]],"chunks":[["所以","so"],["14欧。","14 euros"]],"tip":"欧 is short for 欧元. The previous line supplies the missing action of exchanging money.","context":["他特意强调“十四欧”，后面的价格都要跟这个预算比。","How much of the budget would a seven-euro item use?"]},{"n":7,"zh":"这边有德国的蛋糕，非常典型的德国的蛋糕。","en":"Here’s a cake you’d typically find in Germany.","simple":"这是很典型的德国蛋糕。","key":[["典型","diǎnxíng","typical, representative"]],"chunks":[["这边有德国的蛋糕，","here’s a German cake"],["非常典型的","a very typical"],["德国的蛋糕。","German cake"]],"tip":"The second phrase repeats the noun with a new description. 非常典型的 goes before the cake it describes.","context":["他说了两次“德国的蛋糕”，第二次加上了自己的判断。","What does the repeated phrase add the second time?"]},{"n":8,"zh":"但是这个太贵了，一个是在差不多4-5欧左右。","en":"But that’s too expensive. One costs about four or five euros.","simple":"太贵了，一个大概四五欧元。","key":[["差不多","chàbuduō","about"],["左右","zuǒyòu","approximately"]],"chunks":[["但是这个太贵了，","but that’s too expensive"],["一个是在","one costs"],["差不多4-5欧左右。","about four or five euros"]],"tip":"差不多 comes before an amount and 左右 after it. For a concise estimate, use either one.","context":["屏幕上的“太贵了”说的是他对价格的感受。","Would you spend four or five euros on cake with only fourteen to spend?"]},{"n":9,"zh":"不行，这个太不行。","en":"Nope. That’s really out of the question.","simple":"不行，不能买这个。","key":[["不行","bù xíng","won’t do"]],"chunks":[["不行，","no way"],["这个太不行。","this really won’t do"]],"tip":"太 adds force to 不行 in a casual reaction. Repeating the judgment makes the rejection sound final.","context":["字幕“一下就花没了”补出了他放弃蛋糕的原因。","Does he dislike the cake, or is he worried about his budget?"]},{"n":10,"zh":"这个是我家乡的一个特色，只有在这边有啊。","en":"This is a specialty from my hometown. You can only get it here.","simple":"这是我家乡的特产，别的地方买不到。","key":[["家乡","jiāxiāng","hometown"],["特色","tèsè","local specialty here"]],"chunks":[["这个是我家乡的一个特色，","this is a specialty from my hometown"],["只有在这边","only around here"],["有啊。","can you find it"]],"tip":"The first 有 in 只有 restricts the location. The last 有 says the item is available there.","context":["他说只有家乡才有，却先不说名字，让人好奇。","What detail makes this item sound worth trying?"]},{"n":11,"zh":"能猜得出来这个是什么呢？","en":"Can you guess what this is?","simple":"你们能猜到这是什么吗？","key":[["猜得出来","cāi de chūlái","can figure it out"]],"chunks":[["能猜得出来","can you guess"],["这个是什么呢？","what this is?"]],"tip":"猜得出来 asks if you can reach an answer by guessing. Its negative form is 猜不出来.","context":["画面上的问号跟提问一起，给观众留出猜的机会。","How would you reply if you had no idea?"]},{"n":11,"zh":"我们一会看得到啊。","en":"We’ll find out in a moment.","simple":"等一下我们就能看到了。","key":[["一会","yíhuì","in a moment"],["看得到","kàn de dào","can see"]],"chunks":[["我们一会","in a moment we"],["看得到啊。","will get to see it"]],"tip":"一会 tells you when. 看得到 says it will be possible to see the answer.","context":["“一会”把答案往后放，让大家继续看。","What reason does he give viewers to keep watching?"]},{"n":12,"zh":"1.99欧。","en":"It’s 1.99 euros.","simple":"这个卖一点九九欧元。","key":[["欧","ōu","euro"]],"chunks":[["1.99","one point nine nine"],["欧。","euros"]],"tip":"For a decimal price, read the digits separately after 点, as in 一点九九欧.","context":["他说出价格，字幕“划算”又加了一层评价。","Which part tells you it’s a good deal, the price or the caption?"]},{"n":13,"zh":"德国人最爱的是他们面包上面的黄油，所以黄油不能缺。","en":"Germans love butter on their bread, so butter is a must.","simple":"德国人喜欢在面包上抹黄油，所以要买黄油。","key":[["黄油","huángyóu","butter"],["不能缺","bù néng quē","can’t do without"]],"chunks":[["德国人最爱的是","what Germans love most is"],["他们面包上面的黄油，","the butter on their bread"],["所以","so"],["黄油不能缺。","butter is a must"]],"tip":"最爱的是 sets up a reveal. Listen for the noun after 是 to learn what the speaker values.","context":["他用自己的饮食经验来解释为什么要买黄油。","What would you call a must-have on your own shopping list?"]},{"n":14,"zh":"这一排全都是黄油。","en":"This whole row is butter.","simple":"这一排都是黄油。","key":[["排","pái","row"],["全都","quándōu","all, every one"]],"chunks":[["这一排","this row"],["全都是黄油。","is all butter"]],"tip":"排 counts things arranged in a line. 全都 emphasizes that the description covers the entire row.","context":["手指划过货架，帮观众看出“一排”有多长。","How does his gesture help you understand 排?"]},{"n":14,"zh":"哦～还有猪油！","en":"Oh, there’s lard too!","simple":"哦，还有猪油！","key":[["猪油","zhūyóu","lard"]],"chunks":[["哦～","oh!"],["还有猪油！","there’s lard too!"]],"tip":"还有 adds something to a list. Stretching 哦 makes it sound like a fresh discovery.","context":["刚说全是黄油，他又发现了猪油，语气一下变了。","Why is 还有 funny right after 全都是?"]},{"n":15,"zh":"有一个德国的fleischsalat，肉沙拉这个我从小爱吃。","en":"Here’s a German meat salad called Fleischsalat. I’ve loved it since I was little.","simple":"这是德国肉沙拉，我小时候就很喜欢吃。","key":[["肉沙拉","ròu shālā","meat salad"],["从小","cóngxiǎo","since childhood"]],"chunks":[["有一个德国的fleischsalat，","here’s a German Fleischsalat"],["肉沙拉这个","this meat salad"],["我从小爱吃。","I’ve loved since I was little"]],"tip":"The speaker gives the German name followed by its Chinese meaning. 从小 places the start of a habit in childhood.","context":["从介绍食物转到自己的童年，话题变得更亲切。","What food could you introduce with 我从小就爱吃?"]},{"n":16,"zh":"你们肯定没有吃过。","en":"I bet you’ve never tried this.","simple":"我猜你们都没吃过这个。","key":[["肯定","kěndìng","surely"],["吃过","chī guo","have tried before"]],"chunks":[["你们肯定","I bet you"],["没有吃过。","have never tried it"]],"tip":"过 after a verb marks experience. Use 没有…过 to say it has never happened.","context":["他用“肯定”大胆猜观众的经历，吃过的人很容易接话。","How could you playfully prove him wrong using 吃过?"]},{"n":17,"zh":"这边有各种样的芝士，但这个我们就不买，太贵了。","en":"There are all kinds of cheese here, but we’ll skip this one. It’s too expensive.","simple":"这里芝士很多，但太贵了，我们不买。","key":[["芝士","zhīshì","cheese"],["太贵了","tài guì le","too expensive"]],"chunks":[["这边有各种样的芝士，","there are all kinds of cheese here"],["但这个我们就不买，","but we’ll skip this one"],["太贵了。","it’s too expensive"]],"tip":"这个 comes before 我们 to single out the item under discussion. A common way to say “all kinds” is 各种各样的.","context":["他先说不买，再补上理由，像在和朋友一起逛超市。","Which comes first here, the decision or the reason?"]},{"n":18,"zh":"不然的话我们就超标了。","en":"Otherwise we’d go over budget.","simple":"买了就会超过预算。","key":[["超标","chāobiāo","exceed a limit"]],"chunks":[["不然的话","otherwise"],["我们就超标了。","we’d go over budget"]],"tip":"不然的话…就… introduces the consequence of taking a different action. Here that action is buying the cheese.","context":["字幕“得省着点儿花”提醒大家还在做预算挑战。","Which choice would push the total over the limit?"]},{"n":19,"zh":"我们在德国是一个爱吃酸奶的一个大国。","en":"We Germans are big yogurt lovers.","simple":"我们德国人很喜欢吃酸奶。","key":[["爱吃","ài chī","love eating"],["酸奶","suānnǎi","yogurt"]],"chunks":[["我们在德国","we in Germany"],["是一个爱吃酸奶的","are a yogurt-loving"],["一个大国。","nation"]],"tip":"The speaker repeats 一个 while speaking. In a shorter version, say 德国人很爱吃酸奶.","context":["他说“爱吃”时加重了语气，字幕也跟着喊“买买买”。","How does the caption 买买买 echo his enthusiasm?"]},{"n":20,"zh":"一杯一杯的酸奶有各种各样的口味。","en":"There are cups and cups of yogurt in all kinds of flavors.","simple":"一杯杯的酸奶有很多种味道。","key":[["各种各样","gè zhǒng gè yàng","all kinds of"],["口味","kǒuwèi","flavor"]],"chunks":[["一杯一杯的酸奶","cups and cups of yogurt"],["有各种各样的口味。","come in all kinds of flavors"]],"tip":"Repeating 一杯 brings the individual cups to mind. 各种各样的 describes the range of flavors.","context":["“一杯一杯”说数量，“各种各样”说选择多。","Which phrase makes you picture a shelf full of yogurt?"]},{"n":21,"zh":"德国是巧克力天堂，所以这边所有的巧克力又大又便宜。","en":"Germany is chocolate heaven. The chocolate here comes in big bars at low prices.","simple":"德国有很多巧克力，块头大，价钱也低。","key":[["天堂","tiāntáng","paradise"],["便宜","piányi","inexpensive"]],"chunks":[["德国是巧克力天堂，","Germany is chocolate heaven"],["所以这边所有的巧克力","so all the chocolate here"],["又大又便宜。","is both big and inexpensive"]],"tip":"又…又… pairs two qualities of one thing. Try 又香又甜 for something fragrant and sweet.","context":["他先说“天堂”，再讲自己为什么这么喜欢这里的巧克力。","Which two qualities make this “chocolate heaven” for him?"]},{"n":22,"zh":"你们看，2欧这么大的strawberry cheesecake。","en":"Look at the size of this strawberry cheesecake chocolate bar for two euros!","simple":"你们看，这么大一块草莓芝士蛋糕味的巧克力才两欧。","key":[["你们看","nǐmen kàn","look, everyone"],["这么大","zhème dà","this big"]],"chunks":[["你们看，","look, everyone"],["2欧","two euros"],["这么大的strawberry cheesecake。","for a strawberry cheesecake bar this big"]],"tip":"这么大 points to a size you can see. Putting the price first highlights the bargain.","context":["“你们看”把目光引向实物，字幕“超实惠”点出他的评价。","What do you need to see to understand 这么大?"]},{"n":23,"zh":"OK呢，我们现在到家了。","en":"Okay, we’re home now.","simple":"好了，我们到家了。","key":[["到家","dào jiā","get home"]],"chunks":[["OK呢，","okay"],["我们现在","we’re now"],["到家了。","back home"]],"tip":"到家了 announces a change of location. 现在 draws attention to the new scene.","context":["地点从超市换到家里，接下来就可以试吃了。","What do you expect him to do now that he’s home?"]},{"n":24,"zh":"然后我们花了11点多一丢丢欧，换成人民币的话86人民币。","en":"We spent just over eleven euros, about 86 yuan.","simple":"我们花了十一欧多一点，约合八十六元人民币。","key":[["一丢丢","yì diūdiū","a tiny bit"],["换成","huàn chéng","convert into"]],"chunks":[["然后我们花了","then we spent"],["11点多一丢丢欧，","just a little over eleven euros"],["换成人民币的话","in Chinese currency"],["86人民币。","86 yuan"]],"tip":"For a small amount over a price, try 十一欧多一点. 一丢丢 is a playful way to say 一点.","context":["他把欧元换算成人民币，方便大家对照开头的一百元。","Did he use up the full 100-yuan budget?"]},{"n":25,"zh":"那我看第一个才两欧，跟我的小手臂一样大。","en":"This first one cost just two euros and it’s as big as my forearm.","simple":"第一样只要两欧，有我的小臂那么大。","key":[["才","cái","only, less than expected"],["一样大","yíyàng dà","the same size"]],"chunks":[["那我看第一个","now let’s look at the first one"],["才两欧，","only two euros"],["跟我的小手臂一样大。","as big as my forearm"]],"tip":"跟 X 一样大 compares sizes. 才 before a price suggests the speaker thinks it’s low.","context":["他用自己的手臂作比较，比只说“很大”更直观。","What familiar object would you use to show the size?"]},{"n":26,"zh":"你拆开了之后，它里面长这样：饼干、巧克力、草莓酱。","en":"Open it up and you’ll see cookie, chocolate and strawberry jam inside.","simple":"打开后，里面有饼干、巧克力和草莓酱。","key":[["拆开","chāikāi","open a package"],["长这样","zhǎng zhèyàng","look like this"]],"chunks":[["你拆开了之后，","once you open it"],["它里面长这样：","here’s what the inside looks like"],["饼干、巧克力、草莓酱。","cookie, chocolate and strawberry jam"]],"tip":"Put 之后 after an action to mean “after doing it.” 长 is pronounced zhǎng when describing appearance.","context":["“长这样”先引导大家看，再一一说出里面有什么。","Which phrase cues you to look at the inside?"]},{"n":27,"zh":"但这个会容易腻，我的牙齿都快掉了，它甜到这个程度。","en":"But it gets too rich pretty quickly. It’s so sweet I feel like my teeth are falling out.","simple":"这个太甜了，吃一点就腻了。","key":[["腻","nì","cloying, too rich"],["甜","tián","sweet"]],"chunks":[["但这个会容易腻，","but it gets too rich easily"],["我的牙齿都快掉了，","my teeth are about to fall out"],["它甜到这个程度。","it’s that sweet"]],"tip":"甜 describes the taste. 腻 adds the feeling of having had enough, even after just a few bites.","context":["开头的“掉牙”又出现了，这次终于知道说的是哪样东西。","How does this moment explain the joke at the beginning?"]},{"n":28,"zh":"第二个是我从小特别喜欢的……Maxiking！","en":"The second one is a childhood favorite of mine… Maxiking!","simple":"第二样是我小时候就爱吃的 Maxiking。","key":[["第二个","dì èr ge","the second one"],["特别","tèbié","especially"]],"chunks":[["第二个是","the second one is"],["我从小特别喜欢的……","something I’ve loved since I was little…"],["Maxiking！","Maxiking!"]],"tip":"The description ending in 的 comes before the name. Listen through the pause to find out what it describes.","context":["他故意停一下才报名字，爱心特效也在表达喜欢。","What does the pause before the name make you anticipate?"]},{"n":29,"zh":"它跟图片一模一样。","en":"It looks exactly like the picture.","simple":"它和照片看起来完全一样。","key":[["一模一样","yì mú yí yàng","exactly alike"]],"chunks":[["它跟图片","it and the picture"],["一模一样。","look exactly alike"]],"tip":"跟…一模一样 strengthens 跟…一样. Read 模 as mú in this expression.","context":["试吃时还可以评价实物和包装图像不像。","How could you describe an item that looks just like its photo?"]},{"n":30,"zh":"这个要放到冰箱，因为外面那个巧克力和饼干碎，它是冻起来的。","en":"This needs to go in the fridge because the chocolate and cookie crumbs on the outside are frozen.","simple":"这个要冷藏，外面的巧克力和饼干碎是冻过的。","key":[["冰箱","bīngxiāng","refrigerator"],["饼干碎","bǐnggān suì","cookie crumbs"]],"chunks":[["这个要放到冰箱，","this needs to go in the fridge"],["因为外面那个巧克力和饼干碎，","because the chocolate and cookie crumbs outside"],["它是冻起来的。","are frozen"]],"tip":"要 gives an instruction. 因为 introduces the explanation, and 它 picks up the coating he just described.","context":["他从说外观转到提醒大家怎么保存。","Which word signals that he’s about to give a reason?"]},{"n":31,"zh":"对我来说童年回忆，没有比这个更好吃的。","en":"It brings back childhood memories for me. Nothing tastes better.","simple":"它让我想起小时候，我觉得它最好吃。","key":[["对我来说","duì wǒ lái shuō","for me"],["童年回忆","tóngnián huíyì","childhood memories"]],"chunks":[["对我来说","for me"],["童年回忆，","a childhood memory"],["没有比这个更好吃的。","nothing tastes better"]],"tip":"The speaker leaves out 这是 before 童年回忆. 对我来说 frames what follows as a personal view.","context":["开头说的“最好吃”有了理由，味道里还有童年的记忆。","How does knowing his childhood connection change the way you hear his praise?"]},{"n":32,"zh":"第三个，翻译到中文我应该会叫它果冻dongdongduangduang的那种东西。","en":"For the third one, I’d probably call it a wobbly jelly in Chinese.","simple":"第三样我会叫它会晃的果冻。","key":[["果冻","guǒdòng","jelly dessert"],["那种","nà zhǒng","that kind of"]],"chunks":[["第三个，","the third one"],["翻译到中文","in Chinese"],["我应该会叫它","I’d probably call it"],["果冻dongdongduangduang的那种东西。","one of those jiggly jelly things"]],"tip":"我应该会叫它 offers a possible name. The sounds after 果冻 imitate the wobble.","context":["不知道确切的中文名字时，他用熟悉的食物和声音来形容。","How would you describe an unfamiliar dessert without naming it?"]},{"n":33,"zh":"但是没有水果的那个味道。","en":"But it doesn’t taste like fruit.","simple":"但它吃起来没有水果味。","key":[["水果","shuǐguǒ","fruit"],["味道","wèidao","taste, flavor"]],"chunks":[["但是没有","but it doesn’t have"],["水果的那个味道。","that fruity taste"]],"tip":"没有 takes a noun here. 水果的味道 can be shortened to 水果味.","context":["他刚把它比成果冻，又用“但是”提醒大家味道有区别。","Which part of the comparison with jelly does he qualify?"]},{"n":34,"zh":"香草酱流上去，然后就这样duangduangduang……","en":"The vanilla sauce runs over it, and then it goes wobble, wobble, wobble…","simple":"把香草酱浇上去，它就晃来晃去。","key":[["香草酱","xiāngcǎo jiàng","vanilla sauce"],["上去","shàngqu","up onto it"]],"chunks":[["香草酱流上去，","the vanilla sauce runs over it"],["然后就这样","and then, like this"],["duangduangduang……","wobble, wobble, wobble…"]],"tip":"上去 gives the direction of the sauce. 这样 draws attention to the motion demonstrated next.","context":["他一边晃勺子一边配音，让观众感受到果冻的质地。","What movement does duang imitate here?"]},{"n":35,"zh":"它们俩是一个完美的配合。","en":"Those two are a perfect match.","simple":"这两样配在一起正好。","key":[["俩","liǎ","the two of them"],["配合","pèihé","combination here"]],"chunks":[["它们俩","the two of them"],["是一个完美的配合。","are a perfect match"]],"tip":"俩 already means two, so 它们俩 needs no extra 个. For food, you can also say 它们俩很搭.","context":["前面分别介绍了果冻和香草酱，这里评价两样搭在一起的效果。","Which two things does 它们俩 refer to?"]},{"n":36,"zh":"另外一个是这个：klobmasse，土豆棉签球。","en":"Here’s another one, a potato mixture for making dumplings.","simple":"还有一种食物，是用土豆做的丸子。","key":[["另外一个","lìngwài yí ge","another one"],["土豆","tǔdòu","potato"]],"chunks":[["另外一个是这个：","here’s another one"],["klobmasse，","a potato dumpling mixture"],["土豆棉签球。","potato dumplings, in his words"]],"tip":"另外一个 introduces a new item. His playful label is unusual. 土豆丸子 is a clear way to describe the finished dumplings.","context":["他先说外文名，再试着用中文描述食物的形状。","What shape do you expect when you hear 球?"]},{"n":37,"zh":"你拿里面的泥把它揉成一个球，这个球像汤圆一样放到白开水。","en":"Roll the mash into a ball and put it in water, just as you would with tangyuan.","simple":"把土豆泥揉成球，像煮汤圆那样放进水里。","key":[["揉成","róu chéng","shape by rolling"],["汤圆","tāngyuán","glutinous rice balls"]],"chunks":[["你拿里面的泥","take the mash inside"],["把它揉成一个球，","roll it into a ball"],["这个球像汤圆一样","just like a rice ball"],["放到白开水。","put it in water"]],"tip":"把它揉成一个球 names the object, the action and the result. 成 introduces the new shape.","context":["他用大家熟悉的汤圆来解释德国丸子的做法。","What familiar dish helps you picture the cooking process?"]},{"n":38,"zh":"然后一旦它从地板……从锅底piu～飘在上面的话，你知道它好了。","en":"Once it floats up from the floor… from the bottom of the pot, whoosh, you know it’s done.","simple":"丸子从锅底浮上来，就说明熟了。","key":[["锅底","guōdǐ","bottom of the pot"],["一旦","yídàn","once, as soon as"]],"chunks":[["然后一旦它从地板……","then once it rises from the floor…"],["从锅底piu～","from the bottom of the pot, whoosh"],["飘在上面的话，","and floats to the top"],["你知道它好了。","you know it’s ready"]],"tip":"He starts with 地板 and corrects himself to 锅底. A concise version is 一旦浮起来，就熟了.","context":["说错词后他马上改口，字幕“嘴瓢了”也拿这个小失误开玩笑。","Which word corrects 地板, and what does it tell you about the setting?"]},{"n":39,"zh":"现在轮到非常典型的一个德国的东西：apfel grieben schmalz。","en":"Now it’s time for a German classic, a lard spread with apple and cracklings.","simple":"现在介绍一种很典型的德国苹果猪油酱。","key":[["轮到","lún dào","be someone’s or something’s turn"],["典型","diǎnxíng","typical"]],"chunks":[["现在轮到","now it’s time for"],["非常典型的一个德国的东西：","a very typical German item"],["apfel grieben schmalz。","an apple and crackling spread"]],"tip":"轮到 can introduce a food in a tasting sequence. In conversation, 轮到你了 means “your turn.”","context":["他说“轮到”来换话题，让每样食物像排队出场一样。","How does he signal a new item without giving a number?"]},{"n":40,"zh":"平时会怎么吃呢？","en":"How do people usually eat it?","simple":"平常怎么吃这个？","key":[["平时","píngshí","usually"],["怎么","zěnme","how"]],"chunks":[["平时","usually"],["会怎么吃呢？","how would you eat it?"]],"tip":"怎么 asks about the method. The speaker leaves out the food because he just introduced it.","context":["他替观众问出一个问题，为接下来的示范做准备。","What kind of demonstration would answer his question?"]},{"n":40,"zh":"拿这个猪油直接涂在面包上，然后就可以吃。","en":"Spread the lard right onto bread and it’s ready to eat.","simple":"把猪油抹在面包上就能吃了。","key":[["涂","tú","spread, smear"],["直接","zhíjiē","directly"]],"chunks":[["拿这个猪油","take this lard"],["直接涂在面包上，","spread it straight onto bread"],["然后就可以吃。","then it’s ready to eat"]],"tip":"涂在…上 says where to spread something. 就可以 suggests that this one step is enough.","context":["他自己回答刚才的问题，用“直接”强调吃法简单。","How many steps do you need before you can eat it?"]},{"n":41,"zh":"但是呢我会吃得更好一点：我拿我们的血肠，然后直接放上去啊。","en":"But I like to make it even better. I put some blood sausage right on top.","simple":"我还会加点血肠，这样更好吃。","key":[["血肠","xuècháng","blood sausage"],["更好一点","gèng hǎo yìdiǎn","a little better"]],"chunks":[["但是呢","but"],["我会吃得更好一点：","I like to make it a little better"],["我拿我们的血肠，","I take our blood sausage"],["然后直接放上去啊。","then put it right on top"]],"tip":"得 links 吃 to a description of how he eats. 上去 refers back to the bread already in view.","context":["从日常吃法转到个人吃法，“更好一点”说的是他的口味。","What makes his version different from the basic one?"]},{"n":42,"zh":"你现在肯定在问为什么它叫血肠，因为它是猪的血做出来。","en":"You’re probably wondering why it’s called blood sausage. It’s made with pig’s blood.","simple":"你可能想问为什么叫血肠。因为它是用猪血做的。","key":[["为什么","wèishénme","why"],["猪的血","zhū de xuè","pig’s blood"]],"chunks":[["你现在肯定在问","you must be wondering"],["为什么它叫血肠，","why it’s called blood sausage"],["因为它是猪的血做出来。","because it’s made with pig’s blood"]],"tip":"在问 introduces an imagined question. To name an ingredient, try 它是用猪血做的.","context":["他猜观众想问什么，紧接着就自己回答了。","What question does he answer before viewers can ask it?"]},{"n":43,"zh":"那个油在你整个嘴巴里面，特别好吃。","en":"That rich fat fills your whole mouth. It’s delicious.","simple":"满嘴都是油的香味，很好吃。","key":[["整个","zhěnggè","whole, entire"],["嘴巴","zuǐba","mouth"]],"chunks":[["那个油","that fat"],["在你整个嘴巴里面，","fills your whole mouth"],["特别好吃。","it’s delicious"]],"tip":"在…里面 places the sensation inside the mouth. 特别 makes 好吃 more emphatic.","context":["“满嘴是油”听起来可能有点腻，最后的“特别好吃”说明他很喜欢。","Which words make his reaction clearly positive?"]},{"n":44,"zh":"下一个是fleischsalat，我们试一下啊，这个直接放到面包上。","en":"Next up is Fleischsalat. Let’s try it on bread.","simple":"接下来试试肉沙拉，把它放在面包上。","key":[["下一个","xià yí ge","the next one"],["试一下","shì yíxià","give it a try"]],"chunks":[["下一个是fleischsalat，","next up is meat salad"],["我们试一下啊，","let’s give it a try"],["这个直接放到面包上。","this goes right onto bread"]],"tip":"我们试一下 includes viewers in the tasting. 放到…上 names where the food goes.","context":["又一次把食物放到面包上，为下一个玩笑做铺垫。","Which earlier food did he also put on bread?"]},{"n":45,"zh":"德国有什么东西不能放在面包上吗？","en":"Is there anything in Germany you can’t put on bread?","simple":"在德国，什么都能放在面包上吗？","key":[["不能","bù néng","can’t"],["面包","miànbāo","bread"]],"chunks":[["德国有什么东西","is there anything in Germany"],["不能放在面包上吗？","that can’t go on bread?"]],"tip":"有…吗 asks whether an exception exists. 不能放在面包上 describes the exception he has in mind.","context":["前面几样都配面包吃，他故意问有没有例外。","Is he expecting a list of exceptions, or setting up a joke?"]},{"n":45,"zh":"不，everything is放在面包上。","en":"Nope. Everything goes on bread.","simple":"没有，什么都能放在面包上。","key":[["放在","fàng zài","put on or in"]],"chunks":[["不，","nope"],["everything is","everything goes"],["放在面包上。","on bread"]],"tip":"不 answers the question about exceptions. For an all-Chinese version of the punchline, try 什么都能放在面包上.","context":["他突然换到英语，又切回中文，给夸张的回答加了节奏。","How would you deliver the same joke entirely in Chinese?"]},{"n":46,"zh":"啊，巨咸。","en":"Whoa, that’s super salty!","simple":"啊，太咸了！","key":[["巨咸","jù xián","super salty, informal"]],"chunks":[["啊，","whoa"],["巨咸。","super salty"]],"tip":"巨 before an adjective is a casual intensifier. 很咸 sounds more neutral.","context":["刚才还在开玩笑，试吃后只剩两个字评价味道。","Which sounds more like an instant reaction, 巨咸 or 比较咸?"]},{"n":47,"zh":"Last but not least, the milchreis，牛奶做出来的米布丁。","en":"Last but not least, Milchreis, a rice pudding made with milk.","simple":"最后一样是用牛奶做的米布丁。","key":[["米布丁","mǐ bùdīng","rice pudding"],["牛奶","niúnǎi","milk"]],"chunks":[["Last but not least, the milchreis，","last but not least, Milchreis"],["牛奶做出来的","made with milk"],["米布丁。","rice pudding"]],"tip":"做出来的 links the ingredient and the finished dish. Listen after 的 for the food being described.","context":["他先用英语引出最后一样，说完外文名又用中文解释。","Which part helps a viewer who doesn’t know the word Milchreis?"]},{"n":48,"zh":"牛奶里面煮开的大米，然后它是一个甜品。","en":"It’s rice cooked in milk and served as a dessert.","simple":"这是用牛奶煮米做的甜品。","key":[["大米","dàmǐ","rice"],["甜品","tiánpǐn","dessert"]],"chunks":[["牛奶里面煮开的","cooked in milk"],["大米，","rice"],["然后它是一个甜品。","and it’s a dessert"]],"tip":"The phrase before 的 describes how the rice is cooked. 然后 here adds information about the dish.","context":["介绍完原料和做法，他又点明了这道菜属于甜品。","What detail tells you where this dish might fit in a meal?"]},{"n":49,"zh":"世界上最好吃的东西就是这些，浓郁的樱桃的口味。","en":"These are the best things in the world. Such a rich cherry flavor!","simple":"我最喜欢这些，樱桃味特别浓。","key":[["浓郁","nóngyù","rich and intense"],["樱桃","yīngtáo","cherry"]],"chunks":[["世界上最好吃的东西","the tastiest things in the world"],["就是这些，","are these right here"],["浓郁的樱桃的口味。","such a rich cherry flavor"]],"tip":"He adds a flavor description after the praise. Try 樱桃味很浓 for a short, natural version.","context":["开头的夸奖再次出现，这次他还闭上眼睛细细品尝。","What does his expression add to the words 世界上最好吃?"]},{"n":50,"zh":"OK，我们今天花了100人民币，在超市里面买了我觉得最奇葩的或者最典型的德国的东西。","en":"Okay, today we spent 100 yuan at the supermarket on what I consider the most unusual or most typically German items.","simple":"今天我们用一百元的预算，买了我觉得最特别或最有德国特色的东西。","key":[["奇葩","qípā","outlandish, quirky"],["或者","huòzhě","or"]],"chunks":[["OK，我们今天花了100人民币，","okay, today we spent 100 yuan"],["在超市里面买了","at the supermarket we bought"],["我觉得最奇葩的","what I find the most unusual"],["或者最典型的德国的东西。","or the most typically German items"]],"tip":"我觉得 marks the choices as personal. Repeating 最 highlights two different reasons for picking an item.","context":["结尾又提“一百元”来呼应挑战，前面报出的实际花费是八十六元。","How does the challenge budget compare with the total he gave earlier?"]},{"n":51,"zh":"如果你们很喜欢的话记得评论。","en":"If you enjoyed it, remember to leave a comment.","simple":"如果喜欢这个视频，别忘了留言。","key":[["记得","jìde","remember to"],["评论","pínglùn","leave a comment"]],"chunks":[["如果你们很喜欢的话","if you really liked it"],["记得评论。","remember to comment"]],"tip":"如果…的话 frames a condition. 记得 plus a verb is a friendly reminder to act.","context":["他说出希望观众做的事，让看视频的人也能参与。","What would you comment about the food you most want to try?"]},{"n":52,"zh":"OK溜了，mua，拜拜！","en":"Okay, I’m off. Mwah, bye!","simple":"好，我先走啦，拜拜！","key":[["溜了","liū le","I’m off, very casual"],["拜拜","báibái","bye-bye"]],"chunks":[["OK溜了，","okay, I’m off"],["mua，","mwah"],["拜拜！","bye-bye!"]],"tip":"溜了 works as a quick casual sign-off. For a more neutral goodbye, try 我先走了，再见.","context":["“溜了”加上飞吻声，像跟熟悉的朋友道别。","Would this sign-off suit a close friend or a formal presentation?"]}],"parts":[["甜到掉牙","Sweet enough to lose a tooth","“牙齿都快掉了”是在形容什么？","What does the speaker mean about losing teeth?"],["一百元的预算","The shopping budget","换成欧元有多少钱？为什么没买蛋糕？","How many euros can the shopper spend? Why skip the cake?"],["猜猜家乡特产","Guess the local specialty","博主为什么让大家先猜一猜？","Why invite viewers to guess before revealing the answer?"],["什么值得买？","What’s worth buying?","同样要看价钱，芝士和巧克力的选择有什么不同？","How does the price affect the choice between cheese and chocolate?"],["拆开巧克力","Unwrapping the chocolate","博主拿什么来比巧克力的大小？","What does the shopper compare the size of the chocolate to?"],["童年的味道","A childhood favorite","除了味道，这款零食还让博主想到了什么？","What memory makes this snack special?"],["会晃的甜品","Wobbly jelly","博主用什么声音模仿果冻晃动？","Which sounds imitate the wobble of the jelly?"],["土豆球煮好了吗？","Cooking potato dumplings","看到什么就知道土豆球煮好了？","How can you tell when the dumpling is ready?"],["面包上的搭配","Bread and toppings","博主在猪油上又加了什么？","What does the speaker put on top of the spread?"],["什么都能配面包？","Anything on bread?","博主自问自答时，在哪儿换成了英语？","Where does the speaker switch to English to answer the question?"],["米布丁和结尾","Rice pudding and a sign-off","最后，博主请喜欢这条视频的人做什么？","What does the speaker ask viewers to do if they enjoyed the video?"]],"durations":{"f":[3.648,2.376,3.552,5.616,5.952,1.896,4.464,4.92,2.52,4.248,4.872,1.872,5.88,4.056,5.376,2.208,5.136,2.712,4.008,3.768,5.736,4.224,2.928,6.624,4.104,5.88,5.4,4.104,2.28,6.24,4.08,6.696,2.736,4.248,2.856,4.512,6.216,6.528,5.736,6.6,6.192,5.712,4.08,5.856,7.056,1.944,5.304,4.272,5.256,8.76,3.24,2.976],"m":[3.504,2.184,3.168,5.112,5.472,1.872,4.368,4.536,2.208,3.816,4.752,1.872,5.592,3.936,4.92,2.064,4.776,2.544,3.984,3.696,5.16,4.008,2.664,5.88,3.96,5.256,4.968,3.768,2.328,5.592,3.768,6.384,2.544,3.96,2.832,4.104,5.664,5.976,5.328,6.264,5.712,5.328,3.648,5.424,6.216,1.872,4.896,3.984,4.728,7.944,2.904,2.952]},"cuts":{"f":{"11":2.74,"14":2.24,"40":1.95,"45":3.51},"m":{"11":2.67,"14":2.19,"40":1.91,"45":3.19}}}};
+function makeSentenceGuide(raw,pages,notes,durations,parts,cuts){
+  'use strict';
+  const bySource=Object.create(null),byText=new Map(),rawLengths={f:[],m:[]};
+  const collect=(src,k)=>[...new Set(src.map(l=>l[k]).filter(Boolean))].join(' · ');
+  const rows=notes.map((note,i)=>{
+    const first=note.n,second=!!(i&&notes[i-1].n===first);
+    const split=second||!!(notes[i+1]&&notes[i+1].n===first);
+    const last=split?first:notes[i+1]?notes[i+1].n-1:raw.length;
+    const group=raw.slice(first-1,last);
+    const L=Object.assign({},group[0],note,{idx:i+1,n:second?first+0.5:first,first,last,split,second,
+      parts:group.map(x=>x.zh),act:collect(group,'act'),acte:collect(group,'acte'),orig:collect(group,'orig')});
+    if(second)bySource[L.n]=L;
+    else group.forEach(l=>{bySource[l.n]=L;});
+    byText.set(L.zh,L);
+    for(const v of ['f','m']){
+      const span=group.reduce((t,l)=>t+durations[v][l.n-1],0);
+      const cut=split?cuts[v][first]:0;
+      rawLengths[v].push(split?(second?span-cut:cut):span);
+    }
+    return L;
+  });
+  const at=(n,term)=>{
+    const a=bySource[n],b=Number.isInteger(n)&&bySource[n+0.5];
+    return b&&term&&!a.zh.includes(term)&&b.zh.includes(term)?b:a;
+  };
+  const ranges=pages.map(([a,b])=>[at(a).idx,(at(b+0.5)||at(b)).idx]);
+  const pageOf=idx=>ranges.findIndex(([start,end])=>idx>=start&&idx<=end);
+  function parse(text){
+    try{return WatchTimings.parse(text,rows);}
+    catch(e){
+      if(!/Expected .* cues/.test(e.message))throw e;
+      try{
+        const original=WatchTimings.parse(text,raw);
+        return rows.map(l=>{
+          const a=original[l.first-1][0],b=original[l.last-1][1];
+          if(!l.split)return [a,b];
+          // The old clip has no internal cue. Give both sentences a share of its time.
+          const boundary=a+(b-a)*cuts.f[l.first]/durations.f[l.first-1];
+          return l.second?[boundary,b]:[a,boundary];
+        });
+      }catch(err){
+        if(!/Expected .* cues/.test(err.message))throw err;
+        throw Error('请导入 '+rows.length+' 句的学生版字幕，或原来的 '+raw.length+' 条字幕。 '+e.message.split('。')[0]+'。');
+      }
+    }
+  }
+  // Decode only clips which belong together. Remove excess silence at the join,
+  // retaining a short breath and both ends of the spoken sentence.
+  const joined=new Map();
+  function rawClip(text,v){
+    if(location.protocol!=='file:')return packedPronunciation(text,v);
+    return Promise.resolve(window.lessonAudioReady).then(()=>{
+      const clips=window.WATCH_LOCAL_AUDIO&&WATCH_LOCAL_AUDIO[v];
+      if(!clips||!Object.prototype.hasOwnProperty.call(clips,text))throw Error('Missing bundled voice');
+      return clips[text];
+    });
+  }
+  function wav(chunks,sr){
+    const length=chunks.reduce((sum,c)=>sum+c.length,0);
+    const buf=new ArrayBuffer(44+2*length),d=new DataView(buf);
+    const str=(p,s)=>{for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));};
+    const u32=(p,x)=>d.setUint32(p,x,true),u16=(p,x)=>d.setUint16(p,x,true);
+    str(0,'RIFF');u32(4,36+length*2);str(8,'WAVEfmt ');u32(16,16);
+    u16(20,1);u16(22,1);u32(24,sr);u32(28,sr*2);u16(32,2);u16(34,16);
+    str(36,'data');u32(40,length*2);
+    let p=44;
+    for(const chunk of chunks)for(const f of chunk){
+      d.setInt16(p,Math.round(32767*Math.max(-1,Math.min(1,f))),true);p+=2;
+    }
+    return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+  }
+  async function stitch(L,v){
+    const urls=await Promise.all(L.parts.map(t=>rawClip(t,v)));
+    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    const sr=24000,ctx=new Offline(1,1,sr);
+    const pieces=await Promise.all(urls.map(async (u,i)=>{
+      const bytes=await (await fetch(u)).arrayBuffer();
+      const buf=await new Promise((ok,fail)=>ctx.decodeAudioData(bytes,ok,fail));
+      const samples=buf.getChannelData(0);
+      if(L.split){
+        const stop=Math.round(cuts[v][L.first]*sr);
+        if(stop<=0||stop>=samples.length)throw Error('Invalid clip boundary');
+        return L.second?samples.slice(stop):samples.slice(0,stop);
+      }
+      let a=0,b=samples.length;
+      if(i>0)while(a<b&&Math.abs(samples[a])<0.003)a++;
+      if(i+1<urls.length)while(b>a&&Math.abs(samples[b-1])<0.003)b--;
+      return samples.slice(Math.max(0,a-720),Math.min(samples.length,b+1440));
+    }));
+    rawLengths[v][L.idx-1]=pieces.reduce((t,p)=>t+p.length/sr,0);
+    return wav(pieces,sr);
+  }
+  function clip(text,v){
+    const L=byText.get(text);
+    if(!L||(!L.split&&L.parts.length===1))return rawClip(L?L.parts[0]:text,v);
+    const k=v+L.n;
+    if(!joined.has(k))joined.set(k,stitch(L,v).catch(err=>{joined.delete(k);throw err;}));
+    return joined.get(k);
+  }
+  return {rows,at,ranges,parts,rawCount:raw.length,pageOf,parse,clip,byText,lengths:rawLengths};
+}
+var SentenceGuide=makeSentenceGuide(SCRIPT,RD_PAGES,WATCH_SENTENCES,WATCH_DURATIONS,WATCH_PARTS);
+var sentenceBooks={1:SentenceGuide};
+function guideFor(n){
+  if(!sentenceBooks[n]){
+    var source=COURSES[n],data=LISTEN_COURSES[n];
+    sentenceBooks[n]=makeSentenceGuide(source.script,source.pages,data.notes,data.durations,data.parts,data.cuts);
+  }
+  return sentenceBooks[n];
+}
+function listeningState(n){
+  // Preserve the original keys for video 1, including existing notes and saved words.
+  if(n===1)return S;
+  var byVideo=S.readAlong||(S.readAlong={});
+  return byVideo[n]||(byVideo[n]={});
+}
+
+// All three videos share the same sentence player.
+var Study = (function () {
+  'use strict';
+  const el = name => document.getElementById('vs-' + name);
+  const box = el('dialog'), player = new Audio(), video = el('video'), sample = new Audio();
+  let book=1,guide=SentenceGuide,rows=guide.rows;
+  const state=()=>listeningState(book);
+  const bookName=n=>'精讲视频'+'一二三'[n-1];
+  function selectBook(n){
+    if(book!==n){
+      forgetVideo();stopSample();
+      book=n;guide=guideFor(book);rows=guide.rows;
+      terms=null;word=null;explained=null;current=1;part=0;playerLine=0;
+    }
+    const c=book===1?{title:'我的新形象有没有很惊艳？',creator:'铁蛋儿 Tyler'}:COURSES[book];
+    label('book','Video '+book);
+    label('book-name',bookName(book));label('book-title',c.title);label('author',c.creator);
+    label('cue-help','导入 '+rows.length+' 条逐句字幕，或原来的 '+guide.rawCount+' 条字幕。'+
+      (book===1?'':'旧字幕里的双句会按配音比例估算停顿。')+'也可以手动标记每句的起点。切换听读视频或刷新页面后需重新选择文件。');
+    label('cue-en','Files stay on your device. Use '+rows.length+' sentence cues or the original '+guide.rawCount+' cues.'+
+      (book===1?'':' Pauses within a shared cue are approximate.'));
+  }
+  const pages = () => guide.ranges;
+  const line = n => rows[n-1];
+  const pageOf = n => guide.pageOf(n);
+  const pad = n => String(n).padStart(2, '0');
+  const label = (name, value) => { el(name).textContent = value; };
+  const pressed = (name, on) => el(name).setAttribute('aria-pressed', String(on));
+  const rate = () => +el('speed').value;
+  const action = (name, fn) => { el(name).onclick = fn; };
+  const info = text => label('message', text);
+  const playIcon = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
+  const pauseIcon = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>';
+  let current = 1, part = 0, playerLine = 0, playing = false, looping = false, done = false;
+  let translated = false, scenes = false, remember = true, word = null, focusBefore = null;
+  let sentenceStop=true, direct=false;
+  const localTranslations=new Set();
+  let token = 0, sampleToken = 0, terms, keys, inVideo = false, url = '', times = null, marks = [], mediaVersion = 0;
+  const synced = () => inVideo && !!times;
+  const playingNow = () => inVideo ? !video.paused : playing;
+  const tip = () => inVideo && !times ? '视频未对时 · 可手动标记每句起点' :
+    (translated ? 'Tap a number to listen or a word for its meaning.' : '点序号听整句，点词语查词。');
+  function initTerms() {
+    if (terms) return;
+    terms = Object.create(null);
+    (book===1?C1.L1_WORDS:COURSES[book].words).forEach(([w, py, en]) => { terms[w] = {w, py, en}; });
+    if(book===1)Object.keys(WATCH_CONTEXT).forEach(w => {
+      const note = WATCH_CONTEXT[w], basic = terms[w] || {};
+      terms[w] = {w, py:note.py, en:basic.en || note.en, note};
+    });
+    keys = Object.keys(terms).sort((a,b) => b.length - a.length);
+  }
+  function words(text,L) {
+    let result = '', rest = '';
+    const emphasis=new Set(L.key.slice(0,2).map(x=>x[0]));
+    const button = (w, strong) => '<button type="button" class="vs-word'+(strong?' vs-key':'')+'" data-term="'+esc(w)+'">'+esc(w)+'</button>';
+    function flush() {
+      if (!rest) return;
+      result += segText(rest).map(v => typeof v==='string' ? esc(v) : button(v.w,false)).join('');
+      rest = '';
+    }
+    const all=[...new Set([...keys,...L.key.map(item=>item[0])])].sort((a,b)=>b.length-a.length);
+    for(let i=0;i<text.length;) {
+      const match = all.find(w => text.startsWith(w,i));
+      if(match){ flush(); result+=button(match,emphasis.delete(match)); i+=match.length; }
+      else rest+=text[i++];
+    }
+    flush();
+    // Keep a short, tappable word with any punctuation that follows it.
+    return result.replace(/(<button [^>]+>[^<]{1,7}<\/button>)([，。！？：、…）》”]+)/g,'<span class="vs-unit">$1$2</span>');
+  }
+  function row(L) {
+    const desc = L.sp==='花字' ? '屏幕花字 · On-screen text' :
+      esc(L.sp)+(translated&&L.spe?' · '+esc(L.spe):'')+((L.orig||(book===1&&L.n===49))?' · 原片英语':'');
+    const en=translated!==localTranslations.has(L.n);
+    const marked=state().lineMarks&&state().lineMarks[L.n],noted=state().lineNotes&&state().lineNotes[L.n];
+    return '<article class="vs-line'+(marked?' vs-marked':'')+'" data-line="'+L.idx+'"><button type="button" class="vs-num" aria-label="播放第 '+L.idx+' 句 Play line '+L.idx+'">'+pad(L.idx)+'</button>'+
+      '<div class="vs-text"><div class="vs-by"><small>'+desc+'</small><button type="button" data-action="explain" class="vs-quick">讲解 <span>Explain</span></button></div><div class="vs-zh">'+words(L.zh,L)+'</div>'+
+      (L.orig&&en&&L.orig!==L.en?'<p class="vs-orig">原声原文 · '+esc(L.orig)+'</p>':'')+
+      (en&&L.en?'<p class="vs-en" lang="en">'+esc(L.en)+'</p>':'')+
+      (scenes&&L.act?'<p class="vs-act">'+esc(L.act)+(translated&&L.acte?' · '+esc(L.acte):'')+'</p>':'')+
+      (noted?'<button type="button" data-action="note" class="vs-my-note">✎ '+esc(noted)+'</button>':'')+
+      ((typeof shOK==='function'&&shOK()&&book===COURSE)?'<button class="vs-shadow" id="sh-'+L.n+'" aria-label="录音跟读 Record yourself" type="button" data-shadow>🎤 跟读</button><div id="shb-'+L.n+'"></div>':'')+
+      '<div class="vs-tools"><button type="button" data-action="replay">↻ 重听 <span>Replay</span></button>'+
+      '<button type="button" data-action="translate" aria-pressed="'+en+'">'+(en?'收起':'翻译')+' <span>EN</span></button>'+
+      '<button type="button" data-action="more" aria-expanded="false">更多 ···</button></div>'+
+      '<div class="vs-extra" hidden><button type="button" data-action="copy">复制 Copy</button>'+
+      '<button type="button" data-action="mark" aria-pressed="'+!!marked+'">'+(marked?'取消划线':'划线')+' Mark</button>'+
+      '<button type="button" data-action="note">'+(noted?'改笔记':'笔记')+' Note</button></div></div></article>';
+  }
+  function keepVisible(parent,child) {
+    if (!child || !parent.clientHeight) return;
+    const a=child.getBoundingClientRect(), b=parent.getBoundingClientRect();
+    if(a.top < b.top || a.bottom > b.bottom) parent.scrollTop+=a.top-b.top-Math.max(0,(b.height-a.height)*0.35);
+  }
+  function markLine() {
+    el('lines').querySelectorAll('.vs-line').forEach(function(r){
+      const active = +r.dataset.line===current;
+      r.classList.toggle('vs-active',active);
+      if(active) r.setAttribute('aria-current','true');
+      else {r.removeAttribute('aria-current');const menu=r.querySelector('.vs-extra');if(menu)menu.hidden=true;const more=r.querySelector('[data-action="more"]');if(more)more.setAttribute('aria-expanded','false');}
+    });
+    keepVisible(el('lines'),el('lines').querySelector('.vs-active'));
+    el('before').disabled = current===1 || (inVideo&&!times);
+    el('after').disabled = current===rows.length || (inVideo&&!times);
+    const [a,b]=pages()[part];
+    label('kind', (inVideo?'本地视频':'合成朗读')+' · '+(current-a+1)+'/'+(b-a+1));
+    el('progress').innerHTML = Array.from({length:b-a+1},(_,i)=>'<i class="'+(a+i<current?'past':a+i===current?'now':'')+'"></i>').join('');
+  }
+  function paint() {
+    const p = guide.parts[part], bounds = pages()[part];
+    el('part').innerHTML=guide.parts.map((v,i)=>'<option value="'+i+'">'+pad(i+1)+' / '+guide.parts.length+'　'+esc(v[0])+(translated?' · '+esc(v[1]):'')+'</option>').join('');
+    el('part').value=String(part);
+    el('prev').disabled=part===0;
+    el('next').disabled=part===pages().length-1;
+    el('focus').innerHTML=esc(p[2])+(translated?'<p>'+esc(p[3])+'</p>':'');
+    el('chapters').innerHTML=guide.parts.map((v,i)=>'<button type="button" data-chapter="'+i+'" aria-current="'+(i===part)+'"><b>'+pad(i+1)+'</b><span>'+esc(v[0])+(translated?'<small>'+esc(v[1])+'</small>':'')+'</span></button>').join('');
+    keepVisible(el('chapters'),el('chapters').querySelector('[aria-current=true]'));
+    el('lines').innerHTML=rows.slice(bounds[0]-1,bounds[1]).map(row).join('')+
+       '<div class="vs-tail"><button type="button" data-replay>↺ 从段首听</button>'+
+       (remember?'<button type="button" data-quiz>本段小测</button>':'')+
+       (part<pages().length-1?'<button type="button" data-forward>下一段 →</button>':remember?'':'<button type="button" data-finish>返回</button>')+'</div>';
+    pressed('trans',translated); pressed('scenes',scenes); pressed('loop',looping);
+    el('loop').disabled=inVideo&&!times;
+    el('step').disabled=inVideo&&!times;
+    pressed('step',sentenceStop&&!looping&&(!inVideo||!!times));
+    el('chapters').hidden=inVideo; el('movie').hidden=!inVideo;
+    box.classList.toggle('vs-filming',inVideo);
+    el('markers').hidden=!!times;
+    label('media',inVideo?'视频设置':'本地视频');
+    markLine(); controls();
+  }
+  function highlight(n) {
+    if(!line(n))return;
+    current=n;
+    const p=pageOf(n);
+    if(p!==part){part=p;paint();}else markLine();
+  }
+  function controls(){
+    let on=playingNow();
+    el('play').innerHTML=on?pauseIcon:playIcon;
+    const next=done&&sentenceStop&&current<rows.length&&!on;
+    el('play').classList.toggle('rw-next',next);
+    if(next)el('play').innerHTML+='<span>下一句<small>Next</small></span>';
+    el('play').setAttribute('aria-label',on?'暂停 Pause':done&&sentenceStop&&current<rows.length?'播放下一句 Play next sentence':done?'重听 Replay':'播放 Play');
+    el('play').title=el('play').getAttribute('aria-label');
+  }
+  function persist() {
+    if(!remember)return;
+    state().listenProgress=line(current).n;
+    if(book===COURSE)S.rdPage=part;
+    save();resumeLabel();
+  }
+  function resumeLabel(){
+    const g=guideFor(COURSE),L=g.at(+listeningState(COURSE).listenProgress);
+    const p=typeof rdPage==='number'&&g.ranges[rdPage]?rdPage:0;
+    label('resume',L?'继续第 '+(g.pageOf(L.idx)+1)+' 段 · 第 '+L.idx+' 句 · 合成朗读':
+      (p?'从第 '+(p+1)+' 段开始':g.parts.length+' 段 · '+g.rows.length+' 句')+' · 逐句暂停');
+  }
+  function pause() {
+    ++token; playing=false; player.pause(); video.pause(); controls();
+  }
+  function finish(){
+    done=true; pause();
+    info(sentenceStop&&(!inVideo||times)?(current===rows.length?'已听完 · 点序号重听':'本句结束 · 选重听或下一句 · Replay or next'):(part===pages().length-1?'已听完最后一段 · Replay or return':'本段结束 · 重听本段或进入下一段'));
+    persist();
+  }
+  function clip(text) {
+    return guide.clip(text,VOICE);
+  }
+  async function playAudio(n,offset) {
+    const request=++token;
+    player.pause(); playing=true; done=false; controls(); info(tip());
+    try {
+      if(playerLine!==n || player.ended || player.error) {
+        playerLine=0;
+        const src=await clip(line(n).zh);
+        if(request!==token)return;
+        player.src=src; playerLine=n;
+      }
+      if(offset!=null)player.currentTime=offset;
+      player.playbackRate=rate();
+      await player.play();
+      if(request!==token)return;
+      if(Number.isFinite(player.duration))guide.lengths[VOICE][n-1]=player.duration;
+      const next=line(n+1);
+      if(next&&!looping&&n<pages()[part][1])clip(next.zh).catch(()=>{});
+    } catch(e) {
+      if(request!==token)return;
+      playing=false; controls();
+      info(e.name==='NotAllowedError'?'请再点一次播放 · Tap play to continue':'配音未能加载，请检查音频文件后重试。 Audio unavailable.');
+    }
+  }
+  player.onended=function(){
+    if(!playing||inVideo||!box.open||playerLine!==current||!player.ended)return;
+    if(looping) playAudio(current,0);
+    else if(sentenceStop||current===pages()[part][1]) finish();
+    else jump(current+1,true);
+  };
+  function playMovie(){
+    done=false; info(tip()); video.playbackRate=rate();
+    video.play().catch(e=>{if(e.name!=='AbortError'&&inVideo)info('无法播放，请在视频画面上点播放或换一个文件。');});
+  }
+  function jump(n,start,offset){
+    if(!line(n))return;
+    pause(); done=false; highlight(n); info(tip());
+    if(inVideo){
+      if(!times){info('还没有时间轴，请先导入字幕或手动标记。');return;}
+      video.currentTime=times[n-1][0]+(offset||0);
+      if(start)playMovie();
+    }else{
+      playerLine=0;
+      if(start)playAudio(n,offset||0);
+    }
+  }
+  action('play',()=>{
+    if(playingNow()){pause();persist();return;}
+    if(done&&(!inVideo||times))jump(sentenceStop?Math.min(current+1,rows.length):pages()[part][0],true);
+    else if(inVideo)playMovie();
+    else playAudio(current);
+  });
+  action('before',()=>jump(current-1,true));
+  action('after',()=>jump(current+1,true));
+  action('rewind',()=>{
+    if(inVideo){video.currentTime=Math.max(0,video.currentTime-5);playMovie();return;}
+    let n=current, t=(playerLine===current?player.currentTime:0)-5;
+    while(t<0&&n>1){--n;t+=guide.lengths[VOICE][n-1];}
+    jump(n,true,Math.max(0,t));
+  });
+  action('step',()=>{
+    sentenceStop=looping||!sentenceStop; looping=false;
+    pressed('step',sentenceStop);pressed('loop',false);
+    info(sentenceStop?'逐句停 · Pause after each sentence':'本段连播 · Play through this part');
+    controls();
+  });
+  action('loop',()=>{
+    looping=!looping;pressed('loop',looping);
+    pressed('step',!looping&&sentenceStop);
+    if(done){done=false;playerLine=0;controls();}
+    info(looping?'单句循环 · Repeat this line':sentenceStop?'逐句停 · Pause after each sentence':'本段连播 · Play through this part');
+    if(looping&&synced()&&(video.currentTime>=times[current-1][1]||video.currentTime<times[current-1][0]))video.currentTime=times[current-1][0];
+  });
+  el('speed').onchange=()=>{video.playbackRate=player.playbackRate=rate();};
+  action('trans',()=>{localTranslations.clear();translated=!translated;paint();info(tip());});
+  action('scenes',()=>{scenes=!scenes;paint();info(scenes?'有画面信息的句子会显示提示。 Scene notes are on.':tip());});
+  function choose(p){if(pages()[p])jump(pages()[p][0],false);}
+  action('prev',()=>choose(part-1)); action('next',()=>choose(part+1));
+  el('part').onchange=e=>choose(+e.target.value);
+  action('chapters',e=>{const b=e.target.closest('[data-chapter]');if(b)choose(+b.dataset.chapter);});
+  action('lines',e=>{
+    const target=e.target;
+    if(target.closest('[data-shadow]')){
+      pause();stopSample();shRec(line(+target.closest('[data-line]').dataset.line).n);return;
+    }
+    if(target.closest('.sh-row'))return;
+    if(target.closest('[data-replay]'))return jump(pages()[part][0],true);
+    if(target.closest('[data-forward]'))return jump(pages()[part+1][0],true);
+    if(target.closest('[data-quiz]')){close();rdCheck();return;}
+    if(target.closest('[data-finish]'))return close();
+    const r=target.closest('[data-line]');
+    if(!r)return;
+    const n=+r.dataset.line,w=target.closest('[data-term]');
+    const tool=target.closest('[data-action]');
+    if(tool)lineTool(tool.dataset.action,n);
+    else if(w)showWord(w.dataset.term,n);
+    else jump(n,true);
+  });
+  // Keep all vocabulary actions inside the native dialog on mobile.
+  function stopSample(){
+    ++sampleToken;sample.pause();
+    if(window.speechSynthesis)window.speechSynthesis.cancel();
+  }
+  function sheet(name,title){
+    pause(); focusBefore=document.activeElement;
+    for(const s of ['files','term','analysis','notes'])el(s).hidden=name!==s;
+    label('sheet-title',title);
+    el('main').inert=true;el('overlay').hidden=false;el('sheet').scrollTop=0;
+    el('dismiss').focus({preventScroll:true});
+  }
+  function dismiss(){
+    stopSample();el('overlay').hidden=true;el('main').inert=false;
+    if(focusBefore&&focusBefore.isConnected)focusBefore.focus({preventScroll:true});
+    else el('back').focus({preventScroll:true});
+    focusBefore=null;
+    if(direct){direct=false;close();}
+  }
+  action('dismiss',dismiss);
+  action('overlay',e=>{if(e.target===el('overlay'))dismiss();});
+  function saveLabel(){
+    const yes=vocabSaved().includes(word.w);
+    label('save',yes?'★ 已收藏 · Saved':'☆ 加入生词本 · Save');pressed('save',yes);
+  }
+  function showWord(w,n){
+    const E=line(n).key.find(entry=>entry[0]===w);
+    const entry=E?{w,py:E[1],en:E[2],note:book===1?WATCH_CONTEXT[w]:undefined}:terms[w]||getEntry(w);
+    if(!entry)return;
+    word=Object.assign({n},entry);
+    const L=line(n),note=word.note;
+    sheet('term',w);label('pinyin',word.py||'');
+    label('definition',word.en||'');label('original',L.zh);label('translation',L.en||'');
+    el('note').innerHTML=note?'<p>'+esc(note.zh)+'</p>'+(note.en===word.en?'':'<p lang="en">'+esc(note.en)+'</p>'):'';
+    el('sample').hidden=!note;
+    el('sample').innerHTML=note?'<small>试着说 · Try it</small><p>'+esc(note.example)+'</p><p lang="en">'+esc(note.translation)+'</p>':'';
+    label('tip','');saveLabel();
+  }
+  function toggleWord(item){
+    const w=item.w, list=vocabSaved(), i=list.indexOf(w);
+    if(i>=0){
+      list.splice(i,1); if(S.listenSources)delete S.listenSources[w];
+    }else{
+      addMyWord(w,item.py,item.en,bookName(book),true);
+      S.listenSources=S.listenSources||{};S.listenSources[w]=book===1?line(item.n).n:{book,n:line(item.n).n};
+      if(S.learnedW)S.learnedW=S.learnedW.filter(x=>x!==w);
+    }
+    save();return i<0;
+  }
+  action('save',()=>{
+    label('tip',toggleWord(word)?'已保存，去「我的生词」可以重听这句。 Saved with the line.':'已从生词本移除。 Removed from My words.');
+    saveLabel();
+  });
+  async function listenWord(text,target='tip'){
+    stopSample(); const t=sampleToken;
+    label(target,'');
+    try{
+      const src=await clip(text);
+      if(t!==sampleToken)return;
+      sample.src=src;sample.playbackRate=rate();await sample.play();
+    }catch(e){
+      if(t!==sampleToken)return;
+      if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+        label(target,'设备朗读 · Device voice');
+        const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=rate();
+        u.onerror=()=>{if(t===sampleToken) label(target,'暂时无法朗读，请重试。 Audio unavailable.');};
+        window.speechSynthesis.speak(u);
+      }else label(target,'暂时无法朗读，请重试。 Audio unavailable.');
+    }
+  }
+  action('say',()=>listenWord(word.w));
+  action('again',()=>listenWord(line(word.n).zh));
+  function origin(w){
+    const saved=S.listenSources&&S.listenSources[w];
+    if(!saved||!C1)return null;
+    const id=typeof saved==='object'?saved.book:1;
+    if(![1,2,3].includes(id))return null;
+    const L=guideFor(id).at(Number(id===1?saved:saved.n));
+    return L&&L.zh.includes(w)?{id,L}:null;
+  }
+  function source(w) {
+    const o=origin(w);
+    return o?'<button class="vs-source" type="button" onclick="Study.open('+o.L.n+',true,'+o.id+')">▶ '+bookName(o.id)+' · 第 '+o.L.idx+' 句　'+esc(o.L.zh)+'</button>':'';
+  }
+  function savedEntry(w){
+    const o=origin(w),original=getEntry(w);
+    if(!o)return original;
+    const entry=o.L.key.find(a=>a[0]===w);
+    if(entry)return {w,py:entry[1],en:entry[2]};
+    const basic=(o.id===1?C1.L1_WORDS:COURSES[o.id].words).find(a=>a[0]===w);
+    if(basic)return {w,py:basic[1],en:basic[2]};
+    if(o.id===1&&WATCH_CONTEXT[w])return Object.assign({w},WATCH_CONTEXT[w]);
+    return original;
+  }
+  function deck(items){
+    return vocabSaved().map(w=>{
+      const existing=items.find(x=>x.zh===w),o=origin(w);
+      if(!existing||!o)return existing;
+      const entry=savedEntry(w)||existing;
+      return Object.assign({},existing,{line:0,ex:{zh:o.L.zh,en:o.L.en,plain:1},py:entry.py,en:entry.en});
+    }).filter(Boolean);
+  }
+
+  // Sentence tools act on the model row, never a fragment or translated DOM text.
+  let activeNote=0, explained=null;
+  const tabs=['easy','keywords','structure','context'];
+  function lineTool(actionName,n){
+    const L=line(n);
+    pause();
+    if(n!==current&&(!inVideo||times))jump(n,false);
+    if(actionName==='replay'){jump(n,true);return;}
+    if(actionName==='more'){
+      const row=el('lines').querySelector('.vs-active'),menu=row.querySelector('.vs-extra');
+      menu.hidden=!menu.hidden;row.querySelector('[data-action="more"]').setAttribute('aria-expanded',String(!menu.hidden));keepVisible(el('lines'),row);return;
+    }
+    if(actionName==='copy'){
+      const fallback=()=>{
+        if(!box.open)return;
+        const field=document.createElement('textarea');
+        field.value=L.zh;field.style.cssText='position:absolute;top:0;left:0;opacity:0';
+        box.appendChild(field);field.select();
+        let ok=false;
+        try{ok=document.execCommand('copy');}catch(e){}
+        field.remove();
+        if(!ok){
+          const lineEl=el('lines').querySelector('[data-line="'+n+'"] .vs-zh');
+          if(lineEl){const range=document.createRange(),sel=window.getSelection();range.selectNodeContents(lineEl);sel.removeAllRanges();sel.addRange(range);}
+        }
+        info(ok?'已复制 · Copied':'已选中原句，请长按复制。 Select Copy.');
+      };
+      if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(L.zh).then(()=>info('已复制 · Copied'),fallback);
+      else fallback();
+      return;
+    }
+    if(actionName==='explain'){showGuide(L);return;}
+    if(actionName==='note'){
+      activeNote=L.n; sheet('notes','我的笔记 · My notes');
+      label('noted-line',L.zh);el('textarea').value=(state().lineNotes||{})[L.n]||'';
+      el('textarea').focus();return;
+    }
+    if(actionName==='mark'){
+      const flags=state().lineMarks||(state().lineMarks={});
+      if(flags[L.n])delete flags[L.n];else flags[L.n]=true;
+      save();paint();info(flags[L.n]?'已划线 · Highlighted':'已取消划线 · Highlight removed');
+    }
+    if(actionName==='translate'){
+      if(localTranslations.has(L.n))localTranslations.delete(L.n);
+      else localTranslations.add(L.n);
+      paint();
+    }
+  }
+  action('note-cancel',dismiss);
+  action('note-save',()=>{
+    const txt=el('textarea').value.trim(),notes=state().lineNotes||(state().lineNotes={});
+    if(txt)notes[activeNote]=txt;else delete notes[activeNote];
+    save();dismiss();paint();info(txt?'笔记已保存在本机 · Saved on this device':'已清空笔记 · Note cleared');
+  });
+// Guided prompts follow the scene, with tailored notes for especially sensitive turns.
+function sentenceContext(L){
+ if(L.context)return L.context;
+ const lineNotes={
+ 2:['“老内”是铁蛋把“老外”倒过来开的玩笑，暗示自己在中国生活了很久。','How would you introduce yourself to a new class without using this inside joke?'],
+ 4:['博主引用留言来接观众的话。“太溜了”是网友对他口语的夸奖。','Praise one specific skill in a comment. Try 你这……也太溜了吧！'],
+ 9:['这是博主转述的玩笑。发色和口音都不能决定一个人的身份。','How could you compliment his accent without making assumptions about nationality?'],
+ 12:['说“骗没骗我”是在跟粉丝逗趣，也请大家看下去找答案。','Make this gentler for a new audience. Try 看看大家说得准不准。'],
+ 27:['“辛苦了”承认对方付出的时间和精力。后面的称呼让语气更亲近。','How would you thank a classmate who helped you film?'],
+ 29:['夫妻之间把帮忙说成有偿工作，用小问题开了个玩笑。','Would this sound like a joke if a stranger asked? What would change your reading?'],
+ 32:['这里是博主拿自己和妻子的相处方式开玩笑。给别人贴“妻管严”的标签可能让人不舒服。','How might you comment on their playful exchange without labeling either partner?'],
+ 58:['家人已经认出对方，却故意问“你谁啊你”。换成对陌生人说，容易让人觉得被质问。','To ask politely, try 请问，您是哪位？ What makes the original sound playful here?'],
+ 73:['先问路，是在试探对方能否认出自己。称呼和说话方式也是伪装的一部分。','Try starting with 不好意思，请问…… instead. What happens to the tone?'],
+ 89:['“伪装失败”是给观众看的花字。四个字就交代了结果，也把失败变成了笑点。','Can you give your own challenge a short, playful closing caption?']
+ };
+ const scenes=[
+ [3,'开场直接和镜头前的观众打招呼，接着介绍自己。','Give viewers one detail about yourself that makes them curious.'],
+ [10,'博主在模仿或转述留言。请分清谁在提问，谁在引用。','Which question would feel too personal to ask a new acquaintance?'],
+ [14,'这几句把网友的意见变成一项挑战，还让帮手加入了视频。','Invite a friend to help. How would you introduce that friend to viewers?'],
+ [21,'夫妻一边操作一边说话。留意简短回答和反复感叹怎样表达感受。','Which words would you stress if the dye felt surprisingly cold?'],
+ [26,'两人对着新发型做评价，听听对方怎样表示认同。','Give a friend a compliment about one change you notice.'],
+ [35,'听听夫妻怎样用玩笑回应对方。亲密关系让直接的提问有了不同的语气。','Imagine the same exchange with a new coworker. What would you rephrase?'],
+ [44,'一人帮另一人戴隐形眼镜，说话时动作很忙，短句特别多。','Give the same direction more gently. Try 麻烦你……一下。'],
+ [52,'快要变装完成时，惊叹、催促和重复让节奏加快。','Which reaction could you show with your face instead of a word?'],
+ [60,'孩子们的反应是对挑战的第一次检验。注意称呼里透露的信息。','What gives away whether the children recognize him?'],
+ [69,'家人之间可以直接说自己的偏好。对不熟的人评价外表时要多考虑对方感受。','How could you express a preference kindly? Try 我还是更喜欢……'],
+ [80,'博主装作陌生人打听消息。留意对方什么时候开始怀疑他的身份。','Would you address a stranger this way? Offer a gentler opening.'],
+ [89,'家人一起评价这次变装，最后的字幕替观众点出结果。','Which detail would you pick up on in your own reply?']
+ ];
+ return lineNotes[L.n]||scenes.find(a=>L.n<=a[0]).slice(1);
+}
+  function showGuide(L){
+    explained=L;sheet('analysis','逐句讲解 · Sentence guide');
+    label('caption','第 '+L.idx+' 句 · '+L.sp+(L.orig||(book===1&&L.n===49)?' · 原片英语':''));
+    label('quote',L.zh);label('feedback','');
+    pickTab('easy');
+  }
+  function explain(n){
+    if(!box.open){open(n,false,COURSE,true);if(!box.open)return;}
+    const L=guide.at(n);if(L)showGuide(L);
+  }
+  function pickTab(name){
+    const L=explained;
+    if(!L)return;
+    tabs.forEach(k=>{
+      el(k).setAttribute('aria-selected',String(k===name));
+      el(k).tabIndex=k===name?0:-1;
+    });
+    el('detail').setAttribute('aria-labelledby','vs-'+name);
+    let html='';
+    if(name==='easy'){
+      html='<div class="vs-simple"><b>简单说 · In simpler Chinese</b><p>'+esc(L.simple)+'</p></div>'+
+        '<div class="vs-meaning"><b>句意 · In English</b><p lang="en">'+esc(L.en)+'</p></div>';
+      if(L.act)html+='<div class="vs-scene"><b>看画面 · Scene</b><p>'+esc(L.act)+'</p>'+(L.acte?'<p lang="en">'+esc(L.acte)+'</p>':'')+'</div>';
+    }else if(name==='context'){
+      const prompt=sentenceContext(L);
+      html='<div class="vs-simple"><b>这句话在做什么 · In context</b><p>'+esc(prompt[0])+'</p></div><div class="vs-meaning"><b>换你来说 · Your turn</b><p lang="en">'+esc(prompt[1])+'</p></div>';
+    }else if(name==='keywords'){
+      html=L.key.map(([w,py,en],i)=>{
+        const saved=vocabSaved().includes(w);
+        return '<div class="vs-lex"><div><b>'+esc(w)+'</b>'+(py?'<span>'+esc(py)+'</span>':'')+'<p lang="en">'+esc(en)+'</p></div>'+
+          (py?'<button type="button" data-pronounce="'+i+'" aria-label="听发音 Listen to '+esc(w)+'">▷</button>'+
+          '<button type="button" data-bookmark="'+i+'" aria-pressed="'+saved+'" aria-label="收藏 Save '+esc(w)+'">'+(saved?'★':'☆')+'</button>':'')+'</div>';
+      }).join('');
+    }else{
+      html='<div class="vs-phrases">'+L.chunks.map(([zh,en])=>'<div><b>'+esc(zh)+'</b><span lang="en">'+esc(en)+'</span></div>').join('')+
+        '</div><div class="vs-structure-tip"><b>怎么理解 · How it works</b><p lang="en">'+esc(L.tip)+'</p></div>';
+    }
+    el('detail').innerHTML=html;el('detail').scrollTop=0;
+    label('feedback','');
+  }
+  tabs.forEach((name,i)=>{
+    action(name,()=>pickTab(name));
+    el(name).onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+      e.preventDefault();
+      const k=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length;
+      pickTab(tabs[k]);el(tabs[k]).focus();
+    };
+  });
+  action('hear',()=>listenWord(explained.zh,'feedback'));
+  action('detail',e=>{
+    const speakButton=e.target.closest('[data-pronounce]'),saveButton=e.target.closest('[data-bookmark]');
+    if(speakButton)listenWord(explained.key[+speakButton.dataset.pronounce][0],'feedback');
+    if(!saveButton)return;
+    const [w,py,en]=explained.key[+saveButton.dataset.bookmark];
+    const saved=toggleWord({w,py,en,n:explained.idx});
+    saveButton.setAttribute('aria-pressed',String(saved));saveButton.textContent=saved?'★':'☆';
+    label('feedback',saved?'已收藏原词和例句 · Saved with this sentence':'已从生词本移除 · Removed');
+  });
+
+
+  // Local media stays in this tab. Never infer the film's timing from synthesized speech.
+  function fileState(message){
+    el('use-video').hidden=!url; el('remove').hidden=!url&&!times;
+    label('use-video',times?'播放同步视频':'看视频 / 手动标记');
+    el('export').hidden=!times;
+    label('info',message||((url?'已选择视频':'尚未选择视频')+' · '+(times?rows.length+' 句已对时':marks.length?'已标记 '+marks.length+' 句':'未导入时间轴')));
+  }
+  function markerInfo(){
+    const L=line(marks.length+1);
+    el('undo').disabled=!marks.length;
+    label('mark-info',L?'第 '+L.idx+' 句开始时点标记「'+L.zh+'」':'时间轴已完成');
+    label('mark','标记第 '+(marks.length+1)+' 句');
+  }
+  function media(audioOnly){
+    pause();done=false;playerLine=0;
+    inVideo=!!url&&!audioOnly;
+    if(!el('overlay').hidden)dismiss();
+    if(inVideo){
+      if(times)video.currentTime=times[current-1][0];
+      else markerInfo();
+    }
+    paint();info(tip());
+  }
+  function forgetVideo(){
+    pause();++mediaVersion;
+    if(url){video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
+    url='';marks=[];inVideo=false;times=null;
+    el('mp4').value='';el('srt').value='';
+  }
+  function validateDuration(cues){
+    if(url && Number.isFinite(video.duration) && cues[cues.length-1][1]>video.duration+0.25)
+      throw Error('字幕超出视频长度，请检查是否为同一版本。 Captions extend beyond this video.');
+  }
+  action('media',()=>{sheet('files','选择播放方式 · Media');fileState();});
+  action('use-audio',()=>media(true));
+  action('use-video',()=>media(false));
+  action('remove',()=>{forgetVideo();media(true);});
+  el('mp4').onchange=function(){
+    const f=this.files[0];if(!f)return;
+    const initial=url?null:times;
+    forgetVideo();times=initial;
+    url=URL.createObjectURL(f);video.src=url;fileState('正在读取视频…');
+  };
+  video.onloadedmetadata=()=>{
+    if(!url)return;
+    try{if(times)validateDuration(times);}
+    catch(e){times=null;fileState(e.message);return;}
+    fileState();
+    if(times&&box.open&&!el('overlay').hidden&&!el('files').hidden)media(false);
+  };
+  video.onerror=()=>{
+    if(!url)return;
+    forgetVideo();paint();fileState('视频无法读取，请换用浏览器支持的 MP4。');
+    info('视频无法读取，已切回合成朗读。');
+  };
+  el('srt').onchange=async function(){
+    const f=this.files[0];if(!f)return;
+    const version=++mediaVersion;
+    this.value='';
+    try{
+      if(f.size>2*1024*1024)throw Error('请选择小于 2 MB 的 SRT 或 VTT 字幕文件。');
+      const text=await f.text();
+      if(version!==mediaVersion||!box.open)return;
+      const cues=guide.parse(text);validateDuration(cues);
+      times=cues;marks=[];fileState();
+      if(url&&video.readyState>=1&&!el('overlay').hidden&&!el('files').hidden)media(false);
+    }catch(e){if(version===mediaVersion)fileState(e.message);}
+  };
+  action('mark',()=>{
+    const t=video.currentTime;
+    if(!Number.isFinite(video.duration)||t>=video.duration-0.001|| (marks.length && t<=marks[marks.length-1]+0.001)){
+      info('请把视频移到下一句的开头，再标记。');return;
+    }
+    marks.push(t);
+    if(marks.length===rows.length){
+      times=marks.map((t,i)=>[t,marks[i+1]||video.duration]);pause();
+      highlight(1);paint();video.currentTime=times[0][0];
+      info('已完成。可在「视频设置」导出双语字幕。');
+    }else{
+      highlight(marks.length+1);markerInfo();info('已标记 '+marks.length+' / '+rows.length);
+    }
+  });
+  action('undo',()=>{
+    if(!marks.length)return;
+    pause();video.currentTime=marks.pop();
+    highlight(marks.length+1);markerInfo();info('已撤销上一个标记。');
+  });
+  action('export',()=>{
+    if(!times)return;
+    const file=new Blob([WatchTimings.vtt(times,rows)],{type:'text/vtt;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='video-'+book+'-zh-en.vtt';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  });
+  function follow(seeking){
+    if(!synced()||!box.open||video.seeking)return;
+    const t=video.currentTime,range=times[current-1];
+    if(!seeking&&!video.paused&&looping&&t>=range[1]){
+      video.currentTime=range[0];return;
+    }
+    if(!seeking&&!video.paused&&(sentenceStop||current===pages()[part][1])&&t>=range[1]){
+      finish();return;
+    }
+    let i=0;while(i+1<times.length && times[i+1][0]<=t)i++;
+    if(i+1!==current)highlight(i+1);
+  }
+  let frame=0;
+  function watchFrame(){
+    frame=0;
+    if(!box.open||!synced()||video.paused)return;
+    follow(false);if(!video.paused)frame=requestAnimationFrame(watchFrame);
+  }
+  video.onplay=()=>{
+    if(!box.open||!inVideo||!el('overlay').hidden){video.pause();return;}
+    if(done&&synced()){
+      const n=sentenceStop?Math.min(current+1,rows.length):pages()[part][0];
+      highlight(n);video.currentTime=times[n-1][0];
+    }
+    done=false; controls();if(synced()&&!frame)watchFrame();
+  };
+  video.onpause=()=>{cancelAnimationFrame(frame);frame=0;controls();};
+  video.onseeked=()=>{done=false;follow(true);};
+  video.onended=()=>{
+    if(synced()&&looping){video.currentTime=times[current-1][0];playMovie();}
+    else finish();
+  };
+  function open(n,review,id=COURSE,explainOnly=false){
+    if(!C1||box.open||![1,2,3].includes(id))return;
+    selectBook(id);
+    initTerms();shStop();++audTok;if(audCur)audCur.pause();
+    closeVocab();if(typeof guideHide==='function')guideHide();
+    const resume=guide.at(+n)||guide.at(+state().listenProgress);
+    current=resume?resume.idx:(pages()[S.rdPage]||pages()[0])[0];
+    part=pageOf(current);direct=explainOnly;remember=!review&&!direct&&book===COURSE;
+    translated=showEn;localTranslations.clear();scenes=false;looping=false;sentenceStop=true;done=false;playerLine=0;
+    box.showModal();document.documentElement.classList.add('vs-lock');
+    media(!inVideo);
+    if(review&&(!inVideo||times))jump(current,true);
+  }
+  function close(){
+    if(!box.open)return;
+    direct=false;
+    if(!el('overlay').hidden)dismiss();
+    shStop();pause();stopSample();persist();box.close();
+    if(remember&&book===COURSE&&document.getElementById('s-script').classList.contains('on')){
+      rdFollow(part,current);resumeLabel();
+      if(typeof navSave==='function')navSave();
+    }
+    document.documentElement.classList.remove('vs-lock');
+    if(document.getElementById('s-vocab')?.classList.contains('on'))renderVocab();
+  }
+  function back(){if(el('overlay').hidden)close();else dismiss();}
+  action('back',close);
+  box.oncancel=e=>{e.preventDefault();back();};
+  box.addEventListener('keydown',e=>{
+    if(!el('overlay').hidden||e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();el('play').click();}
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();el(e.key==='ArrowLeft'?'before':'after').click();}
+  });
+  function suspend(){if(box.open){pause();stopSample();persist();}}
+  window.addEventListener('pagehide',suspend);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
+  return {open,close,back,source,savedEntry,deck,resumeLabel,explain,isOpen:()=>box.open};
+})();
+
+
+// ── INIT ─ Application screens and course tools
+// The student's own text stays in the same browser storage as the course.
+var MyWork=(function(){
+  'use strict';
+  var fields=['ctext','title','greet','hook','setup','make','test','result','q','tags'];
+  function el(id){return document.getElementById(id);}
+  function val(v){return typeof v==='string'?v.trim():'';}
+  function has(p){return !!p&&fields.some(function(k){return !!val(p[k]);});}
+  function data(){return S.aud||(S.aud={});}
+  function bi(c,e){return c+' <span class="en-x" lang="en">'+e+'</span>';}
+  function p(v){return '<p class="fo-quote" dir="auto">'+esc(val(v))+'</p>';}
+  function title(c,e){return '<h3>'+bi(c,e)+'</h3>';}
+  function hint(c,e){return '<div class="fo-hint">'+bi(c,e)+'</div>';}
+  function button(c,e,fn,style){
+    return '<button type="button" class="'+(style||'fo-text')+'" onclick="'+fn+'">'+bi(c,e)+'</button>';
+  }
+  function jump(to,c,e,style){
+    return button(c,e,"MyWork.go('"+to+"')",style);
+  }
+  function piece(c,e,v){
+    return val(v)?'<div class="fo-piece"><b>'+bi(c,e)+'</b>'+p(v)+'</div>':'';
+  }
+  function note(post){
+    return '<div class="fo-article">'+(val(post.ctext)?'<small>'+bi('封面文字','Cover')+' · '+esc(val(post.ctext))+'</small>':'')+
+      (val(post.title)?'<h4>'+esc(val(post.title))+'</h4>':'')+
+      p(postBody(post))+(val(post.tags)&&!postTags(post.tags).length?p(post.tags):'')+'</div>';
+  }
+  // Take a text-only snapshot once, on first complete check or manual confirmation.
+  function capture(){
+    var a=data(),P=S.post;
+    if(!has(P)||has(a.original))return false;
+    a.original={};
+    fields.forEach(function(k){a.original[k]=val(P[k]);});
+    return true;
+  }
+  function plan(){
+    var P=S.plan||{};
+    if(has(S.post)&&(S.postDone||S.post.checked)&&capture())save();
+    el('folio-idea').innerHTML=val(P.diff)?
+      '<div class="fo-call">'+piece('我的切入点','What makes my challenge different',P.diff)+'</div>':
+      '<div class="fo-call">'+hint('还没想好拍什么？可以先记下一个想法。','Need an idea? Sketch out a challenge first.')+jump('plan','去规划','Plan my challenge')+'</div>';
+    var content=piece('怎样算成功','My goal',P.crit)+piece('准备怎么拍','Rounds and results',P.rounds);
+    el('folio-plan').innerHTML=content?'<section class="fo-call"><div class="fo-pair">'+content+'</div>'+
+      hint('把成功标准写进挑战设定，让观众在结尾能判断你做到了没有。','State the goal in the setup. Show the viewer how to judge the outcome at the end.')+'</section>':'';
+    el('folio-expect').innerHTML=val(P.aud)?'<div class="fo-call">'+piece('我想得到的回应','The response I want',P.aud)+'</div>':'';
+    check(false);
+  }
+  function check(complete){
+    if(complete)capture();
+    var P=S.post||{},plan=S.plan||{};
+    el('folio-compare').innerHTML=val(plan.crit)?
+      '<div class="fo-call">'+title('观众能判断你成功了吗？','Can viewers tell if you succeeded?')+
+      '<div class="fo-pair">'+piece('挑战标准','My goal',plan.crit)+(piece('我的结果','My result',P.result)||
+        hint('还没写结果。','No result yet.'))+'</div></div>':'';
+  }
+  function done(){
+    var A=S.aud||{};
+    // Preserve previously completed audience checks saved in the old format.
+    return !!(val(A.real)&&(val(A.reply)||val(A.revision)||A.fix));
+  }
+  function saveResponse(){
+    var A=data();
+    A.real=el('aud-real').value;
+    A.reply=el('aud-reply').value;
+    A.revision=el('aud-revision').value;
+    save();status();
+  }
+  function status(){
+    var A=S.aud||{};
+    var ready=done();
+    el('folio-finish').hidden=!ready;
+    el('folio-status').innerHTML=ready?bi('已完成观众对照','Audience check complete'):
+      !val(A.real)?bi('还没收到评论？可以稍后回来。','No comments yet? Come back later.'):
+      bi('写一句回复或修改一句原稿，就能完成对照。','Add a reply or revise a line to finish.');
+  }
+  function field(id,c,e,placeholder,value){
+    return '<label class="fo-field" for="aud-'+id+'">'+bi(c,e)+'</label>'+
+      '<textarea id="aud-'+id+'" rows="3" placeholder="'+escAttr(placeholder)+'" oninput="MyWork.saveResponse()">'+esc(value||'')+'</textarea>';
+  }
+  function audience(){
+    var a=S.aud||{},P=S.post||{},plan=S.plan||{};
+    if(has(P)&&!has(a.original)&&capture()){a=data();save();}
+    var original=has(a.original)?a.original:P;
+    var expectation=piece('发帖前，我希望大家……','What I hoped viewers would say',plan.aud);
+    var view=has(original)?'<details><summary>'+bi('查看我的初稿','Read my original draft')+'</summary>'+note(original)+'</details>':'';
+    el('folio-aud').innerHTML='<h2>'+bi('观众的反应和你想的一样吗？','Did viewers respond as you expected?')+'</h2>'+
+      '<section class="fo-block">'+(expectation||piece('我问了观众什么','My question for viewers',original.q)||
+        hint('规划里还没写下对观众的期待，可以直接从同学的评论开始。','You can start with a classmate’s comment, even without a prediction.'))+
+        view+'</section>'+
+      '<section class="fo-block">'+field('real','收到的一条评论','A comment I received','摘录或概括内容，不用写姓名',a.real)+
+      hint('只记下同学的原话或大意，省略姓名。','Quote or paraphrase the comment without names.')+
+      (typeof PADLET_URL!=='undefined'&&PADLET_URL?'<a class="fo-text" href="'+escAttr(PADLET_URL)+'" target="_blank" rel="noopener noreferrer">'+bi('去班级墙查看 ↗','Open the class wall')+'</a>':'')+'</section>'+
+      '<section class="fo-block">'+title('接下来，选一种回应','Choose how to respond')+
+      hint('回一句，或把原帖中的一句话改得更清楚。两项都可以保留。','Reply to the reader or clarify one line of your post. You can keep both.')+
+      '<button type="button" class="rw-entry rw" onclick="PhraseLab.bank(\'aud-reply\',3)">找表达 · Phrase bank ↗</button>'+
+      field('reply','回复同学','My reply','你刚才问的那个地方，其实……',a.reply)+
+      field('revision','改写原帖中的一句话','My revised line','我会把这句话改成……',a.revision)+
+      hint('内容保存在本机，初稿会保留，也不会自动发布。','Your original stays intact. Drafts stay on this device until you share them yourself.')+'</section>'+
+      '<div id="folio-status" role="status"></div><div class="fo-actions">'+
+      button('查看作品集','My portfolio','openPortfolio()','fo-soft')+
+      '<button type="button" id="folio-finish" class="fo-solid" onclick="showWriteSummary()">'+bi('查看总结','View summary')+' →</button>'+
+      button('稍后继续','Return to unit','backToHub()')+'</div>';
+    status();
+  }
+  function writing(){
+    var a=S.aud||{},P=S.post||{},plan=S.plan||{},old=has(a.original);
+    var x='';
+    if(has(P)||old){
+      var original=old?a.original:P;
+      var changed=old&&has(P)&&fields.some(function(k){return val(P[k])!==val(original[k]);});
+      x+='<section class="fo-block">'+title(old?'我的初稿':'正在写的笔记',old?'Original draft':'Work in progress')+
+        note(original)+(changed?'<details><summary>'+bi('查看当前稿','Compare the current draft')+'</summary>'+note(P)+'</details>':'')+
+        (S.postDone?hint('你已确认在班级墙发过帖。','You marked your post as shared on the class wall.'):hint('尚未确认发布。','Sharing has not been confirmed.'))+
+        jump('post','继续编辑','Edit my post')+'</section>';
+    }else{
+      x+='<section class="fo-block">'+title('还没有视频笔记','No video note yet')+
+        (piece('我的构思','My idea',plan.diff)||hint('从一个想试试的挑战开始。','Choose a challenge you would like to try.'))+
+        '<div class="fo-actions">'+jump('plan','规划挑战','Plan')+jump('post','写第一稿','Start writing','fo-solid')+'</div></section>';
+    }
+    var response=piece('收到的评论','Comment received',a.real)+piece('我的回复草稿','My reply draft',a.reply)+piece('我改写的句子','My revised line',a.revision);
+    var fixes={word:['换个说法','Change the wording'],context:['加一点背景','Add context'],joke:['换个方式讲笑话','Retell the joke'],none:['保留原文','Keep the original']};
+    if(a.fix&&Object.prototype.hasOwnProperty.call(fixes,a.fix))response+=hint('先前的选择 · '+fixes[a.fix][0],'Previous choice · '+fixes[a.fix][1]);
+    return x+'<section class="fo-block">'+title('对照观众','Audience check')+
+      piece('我的预期','What I expected',plan.aud)+(response||hint('收到评论后，在这里对照原稿，练习回复或修改。','When feedback arrives, revisit your draft to reply or revise.'))+
+      jump('aud',response?'继续对照':'记录回应',response?'Edit reflection':'Add feedback')+'</section>';
+  }
+  function practice(){
+    var list=[], wk=S.wk||{};
+    if(val(S.comment)||val(S.reply)||S.formDone){
+      list.push('<section class="fo-block">'+title('单元评论与回复','Unit comments and replies')+
+        piece('我的评论','My comment',S.comment)+piece('我的回复','My reply',S.reply)+
+        (S.formDone?hint('你已确认提交问卷。这里只显示本机写过的内容。','You marked the form as submitted. Only drafts saved here are shown.'):'')+'</section>');
+    }
+    Object.keys(wk).reverse().forEach(function(id){
+      var item=wk[id]||{};
+      if(!val(item.c))return;
+      var src=typeof WEEKLY!=='undefined'&&WEEKLY.find(function(w){return w.id===id;});
+      list.push('<section class="fo-block">'+title('每周一帖'+(src&&src.start?' · '+esc(src.start):''),'Weekly post')+
+        (src?piece('原帖','Original post',src.text):'')+piece('我的评论','My comment',item.c)+'</section>');
+    });
+    return list.join('')||'<section class="fo-block">'+title('还没有评论草稿','No drafts yet')+
+      hint('在「每周一帖」写一条评论，就能回来重读。','Your weekly comments will appear here.')+jump('weekly','去每周一帖','Weekly post','fo-solid')+'</section>';
+  }
+  function select(section){
+    var b=el('folio-book');
+    b.querySelectorAll('[data-fo]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.fo===section));});
+    el('folio-body').innerHTML=section==='writing'?writing():practice();
+    el('folio-body').scrollTop=0;
+  }
+  function open(section){
+    var book=el('folio-book');
+    if(!book){
+      book=document.createElement('dialog');book.className='folio';book.id='folio-book';
+      book.setAttribute('aria-labelledby','folio-title');
+      book.innerHTML='<header><h2 id="folio-title">'+bi('我的作品集','My portfolio')+'</h2>'+
+        '<button type="button" class="fo-close" autofocus aria-label="关闭 Close" onclick="MyWork.close()">×</button></header>'+
+        '<div class="fo-tabs"><button type="button" data-fo="writing">'+bi('挑战作品','My challenge')+'</button>'+
+        '<button type="button" data-fo="practice">'+bi('评论练习','Comments')+'</button></div>'+
+        '<div id="folio-body" tabindex="0"></div>';
+      book.querySelectorAll('[data-fo]').forEach(function(b){b.onclick=function(){select(b.dataset.fo);};});
+      document.body.appendChild(book);
+    }
+    select(section==='practice'?'practice':'writing');
+    if(!book.open)book.showModal();
+  }
+  function close(){var book=el('folio-book');if(book&&book.open)book.close();}
+  function go(dest){
+    close();
+    if(dest==='weekly'){goWeekly();return;}
+    tJump(dest);
+    if(dest==='post')pgSet('s-post',0);
+  }
+  return {open:open,close:close,go:go,plan:plan,check:check,capture:capture,audience:audience,done:done,saveResponse:saveResponse};
+})();
+function openPortfolio(){MyWork.open();}
+
+// Practice by purpose. All examples are editable models. No post is submitted here.
+var PhraseLab=(function(){
+  'use strict';
+  const groups=[
+    ['夸奖','Compliment','Praise one detail you noticed.',[
+      ['这个发型太适合你了！','Zhège fàxíng tài shìhé nǐ le!','That hairstyle really suits you!'],
+      ['你说得真地道！','Nǐ shuō de zhēn dìdao!','You sound so natural!'],
+      ['这个转场好自然！','Zhège zhuǎnchǎng hǎo zìrán!','That transition is so smooth!']
+    ]],
+    ['好奇','Show curiosity','Invite the creator to tell more of the story.',[
+      ['好奇你是怎么想到的。','Hàoqí nǐ shì zěnme xiǎngdào de.','I wonder how you came up with this.'],
+      ['有点好奇，后来呢？','Yǒudiǎn hàoqí, hòulái ne?','I’m curious. What happened next?'],
+      ['想看看大家的反应！','Xiǎng kànkan dàjiā de fǎnyìng!','I’d love to see everyone’s reaction!']
+    ]],
+    ['认同','Agree','Respond to someone who shares your view.',[
+      ['我也这么觉得！','Wǒ yě zhème juéde!','I think so too!'],
+      ['你说到我心里去了。','Nǐ shuō dào wǒ xīnli qù le.','You took the words right out of my mouth.'],
+      ['我也是，第一眼没认出来。','Wǒ yě shì, dì yī yǎn méi rèn chūlái.','Same here. I didn’t recognize him at first.']
+    ]],
+    ['接话','Add on','Build on a comment with a related detail or experience.',[
+      ['说到这个，我也试过。','Shuōdào zhège, wǒ yě shìguo.','Speaking of that, I’ve tried it too.'],
+      ['我倒是先注意到了眉毛。','Wǒ dàoshi xiān zhùyì dào le méimao.','What I noticed first was the eyebrows.'],
+      ['你这么一说，还真有点像！','Nǐ zhème yì shuō, hái zhēn yǒudiǎn xiàng!','Now that you mention it, I see the resemblance!']
+    ]],
+    ['提问','Ask','Ask for a specific detail without putting the creator on the spot.',[
+      ['想问一下，一共花了多久？','Xiǎng wèn yíxià, yígòng huā le duōjiǔ?','Could I ask how long it took in total?'],
+      ['这个颜色叫什么呀？','Zhège yánsè jiào shénme ya?','What’s this shade called?'],
+      ['下次还会再试吗？','Xià cì hái huì zài shì ma?','Will you try it again?']
+    ]],
+    ['开场','Start a post','Set up a challenge and give viewers a reason to keep watching.',[
+      ['大家好，今天来试个新玩法！','Dàjiā hǎo, jīntiān lái shì ge xīn wánfǎ!','Hi everyone! Let’s try something new today.'],
+      ['你们都说我不敢试。','Nǐmen dōu shuō wǒ bù gǎn shì.','You all said I wouldn’t dare try it.'],
+      ['今天我就挑战一天只说中文！','Jīntiān wǒ jiù tiǎozhàn yì tiān zhǐ shuō Zhōngwén!','Today I’m challenging myself to speak only Chinese for a day!']
+    ]],
+    ['互动','Invite replies','End your post with a question people can answer easily.',[
+      ['你们觉得挑战成功了吗？','Nǐmen juéde tiǎozhàn chénggōng le ma?','Do you think I pulled it off?'],
+      ['换成你，你会怎么做？','Huàn chéng nǐ, nǐ huì zěnme zuò?','What would you do in my place?'],
+      ['下次想看我挑战什么？','Xià cì xiǎng kàn wǒ tiǎozhàn shénme?','What should I try next?']
+    ]]
+  ];
+  const phrases=new Set(groups.flatMap(g=>g[3].map(p=>p[0])));
+  const postFields=[['pf-greet','打招呼 · Greeting'],['pf-hook','动机 · Motivation'],['pf-setup','挑战设定 · Challenge'],['pf-make','准备 · Preparation'],['pf-test','挑战过程 · Process'],['pf-result','结果 · Result']];
+  const box=document.createElement('dialog');
+  box.id='px-lab';box.className='px-zone';box.setAttribute('aria-labelledby','px-title');
+  box.innerHTML='<header><h2 id="px-title"></h2><button type="button" class="px-x" aria-label="关闭 Close" data-op="close">×</button></header><div id="px-body"></div><div role="status" aria-live="polite" id="px-info"></div>';
+  document.body.appendChild(box);
+  const get=id=>document.getElementById(id),body=get('px-body');
+  let mode='',field='',group=0,quiz=[],pos=0,utterance=null,dirty=false;
+  const msg=t=>{get('px-info').textContent=t;if(t&&!box.open)toast(t,'');};
+  function stop(){
+    if(utterance&&window.speechSynthesis){utterance.onerror=null;window.speechSynthesis.cancel();utterance=null;}
+  }
+  function read(zh){
+    stop(); msg('');
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
+      if(location.protocol==='file:'||phrases.has(zh))msg('此设备没有可用的中文朗读。 Chinese voice unavailable.');
+      else speak(zh);
+      return;
+    }
+    if(audCur)audCur.pause();++audTok;
+    const u=new SpeechSynthesisUtterance(zh);utterance=u;
+    u.lang='zh-CN';u.rate=.88;
+    const voice=speechSynthesis.getVoices().find(v=>/^zh[-_]CN/i.test(v.lang)&&v.localService);
+    if(voice)u.voice=voice;
+    u.onerror=()=>{if(utterance===u)msg('请检查设备的中文语音。 Check your device’s Mandarin voice.');};
+    speechSynthesis.speak(u);
+  }
+  function launch(title){
+    get('px-title').textContent=title;msg('');dirty=false;
+    if(!box.open)box.showModal();
+    body.scrollTop=0;
+  }
+  function close(){
+    stop();box.close();
+    if(dirty){
+      if(get('s-vocab').classList.contains('on'))renderVocab();
+      if(get('s-prac').classList.contains('on'))renderPrac();
+    }
+    dirty=false;
+  }
+  box.oncancel=e=>{e.preventDefault();close();};
+  function bank(target,first){
+    field=target||'';group=first||0;mode='bank';
+    body.innerHTML='<div class="px-intents" role="group" aria-label="用途 Purpose">'+groups.map(([cn,en],i)=>'<button type="button" data-op="choose" data-i="'+i+'">'+cn+'<small>'+en+'</small></button>').join('')+'</div>'+
+      (field==='post'?'<label class="px-field">插入位置 · Insert into <select id="px-field">'+postFields.map(([id,t])=>'<option value="'+id+'">'+t+'</option>').join('')+'</select></label>':'')+'<div id="px-results"></div>';
+    renderGroup();launch('找表达 · Phrase bank');
+  }
+  function renderGroup(){
+    body.querySelectorAll('[data-op="choose"]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===group)));
+    const g=groups[group];
+    get('px-results').innerHTML='<p class="px-guide">'+esc(g[2])+'</p>'+g[3].map(([zh,py,en],i)=>{
+      const saved=vocabSaved().includes(zh);
+      return '<article><h3>'+esc(zh)+'</h3><p class="px-py">'+esc(py)+'</p><p lang="en">'+esc(en)+'</p><div class="px-ops" data-i="'+i+'">'+
+        '<button type="button" data-op="say" aria-label="听 '+escAttr(zh)+' Listen">▷ 听 <span>Listen</span></button>'+
+        '<button type="button" data-op="save" aria-pressed="'+saved+'">'+(saved?'★ 已存 Saved':'☆ 收藏 Save')+'</button>'+
+        (field?'<button type="button" class="px-primary" data-op="insert">插入 Insert</button>':'<button type="button" data-op="copy">复制 Copy</button>')+'</div></article>';
+    }).join('');
+    msg('');
+  }
+  function insert(zh){
+    const target=get(field==='post'?get('px-field').value:field);
+    if(!target){msg('输入框已关闭。 Please reopen the editor.');return;}
+    const end=target.selectionEnd==null?target.value.length:target.selectionEnd;
+    target.setRangeText(zh,target.selectionStart??end,end,'end');
+    target.dispatchEvent(new Event('input',{bubbles:true}));close();target.focus();target.scrollIntoView({block:'center'});
+  }
+  async function copy(zh,b){
+    try{await navigator.clipboard.writeText(zh);msg('已复制，可以粘贴后修改。 Copied. Make it your own.');}
+    catch(e){
+      const r=document.createRange();r.selectNodeContents(b.closest('article').querySelector('h3'));
+      const s=window.getSelection();s.removeAllRanges();s.addRange(r);
+      msg('长按已选文字复制。 Press and hold the selected text to copy.');
+    }
+  }
+  function review(){
+    if(vocabTab==='mine'){
+      if(!vocabSaved().length)return bank();
+      prDeck='v';S.book=prDeck;save();wbStart();return;
+    }
+    if(vocabTab==='spoken'){spNew();get('sp-quiz').scrollIntoView({block:'center'});return;}
+    mode='review';pos=0;
+    const grammar=vocabTab==='grammar';
+    const data=grammar?GRAMMAR.map(g=>[g.te,g.t,g.ex,g.de]):VOCAB.map(v=>[v.en,v.w,v.py,'']);
+    quiz=shuffle(data.slice()).slice(0,5);
+    if(!quiz.length)return;
+    renderCard();launch(grammar?'句式自测 · Patterns':'词汇自测 · Key words');
+  }
+  function renderCard(){
+    const [cue,zh,example,extra]=quiz[pos];
+    body.innerHTML='<div class="px-card"><small>'+(pos+1)+' / '+quiz.length+'</small><p>试着用中文说 · Say it in Chinese</p><h3>'+esc(cue)+'</h3>'+
+      '<button type="button" class="px-primary" data-op="reveal">看答案 · Reveal</button>'+
+      '<section hidden><h3>'+esc(zh)+'</h3><p>'+esc(example)+'</p><p>'+esc(extra)+'</p><div class="px-ops"><button type="button" data-op="listen">▷ 听 Listen</button><button type="button" data-op="advance" class="px-primary">'+(pos===quiz.length-1?'完成 Done':'下一张 Next')+'</button></div></section></div>';
+  }
+  function vocabAction(){
+    const n=vocabSaved().length;
+    get('px-review').textContent=({mine:n?'练我的生词 · '+n+'　Practise saved words':'找表达 · Explore phrases',all:'重点词自测 · Practise key words',grammar:'句式自测 · Practise patterns',spoken:'听句子选表达 · Listening quiz'})[vocabTab];
+  }
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('[data-op]');if(!b)return;
+    const op=b.dataset.op;
+    if(op==='close')return close();
+    if(op==='choose'){stop();group=+b.dataset.i;renderGroup();return;}
+    if(mode==='review'){
+      if(op==='reveal'){b.hidden=true;const panel=body.querySelector('section');panel.hidden=false;panel.querySelector('button').focus();}
+      if(op==='listen')read(quiz[pos][3]?quiz[pos][2]:quiz[pos][1]);
+      if(op==='advance'){stop();if(++pos>=quiz.length)return close();renderCard();body.querySelector('button').focus();}
+      return;
+    }
+    const [zh,py,en]=groups[group][3][+b.closest('[data-i]').dataset.i];
+    if(op==='say')read(zh);
+    if(op==='insert')insert(zh);
+    if(op==='copy')copy(zh,b);
+    if(op==='save'){
+      const saved=vocabSaved(),idx=saved.indexOf(zh);
+      if(idx<0){addMyWord(zh,py,en,'表达库',true);if(S.learnedW)S.learnedW=S.learnedW.filter(w=>w!==zh);}
+      else saved.splice(idx,1);
+      save();dirty=true;b.setAttribute('aria-pressed',String(idx<0));b.textContent=idx<0?'★ 已存 Saved':'☆ 收藏 Save';
+      msg(idx<0?'已加入我的生词 · Saved to My words':'已取消收藏 · Removed from My words');
+    }
+  });
+  let shown=[];
+  function browse(which){
+    const items=prDeckItems(),r=srs(),title=prDecks().find(d=>d[0]===prDeck);
+    shown=which==='new'?items.filter(x=>!r[x.k]||!r[x.k].b).slice(0,prNewLeft(items)):which==='due'?prDueList(items):items;
+    const heading=which==='new'?'今日待学 · New today':which==='due'?'待复习 · Due now':'单词列表 · Word list';
+    wbOpen('<div class="px-browse px-zone"><div class="wb-ph">'+heading+' ('+shown.length+')<button type="button" class="px-x" onclick="wbClose()" aria-label="关闭 Close">×</button></div><div class="px-origin">'+esc(title?title[1]:'')+'</div>'+
+      (!shown.length?'<p>这组暂时没有词。 Nothing here right now.</p>':which?'<button type="button" class="px-primary" onclick="wbClose();wbStart(\''+which+'\')">'+(which==='new'?'学新词 · Study new words':'开始复习 · Review now')+'</button>':'')+
+      shown.map((x,i)=>{
+        const rec=r[x.k],tag=!rec||!rec.b?'新词 · New':rec.due<=Date.now()?'待复习 · Due':rec.b>=PR_MASTER?'已掌握 · Mastered':'学习中 · Learning';
+        return '<button type="button" class="px-listen" onclick="PhraseLab.play('+i+')"><strong>▷ '+esc(x.zh)+'</strong><span>'+esc(x.py||'')+'</span><div>'+esc(x.en)+'</div><small>'+tag+(rec&&rec.b&&rec.due>Date.now()?' · '+esc(prWhen(rec.due)):'')+'</small></button>';
+      }).join('')+'</div>');
+  }
+  return {bank,review,vocabAction,browse,stop,play:i=>prSay(shown[i]),read,isPhrase:w=>phrases.has(w)};
+})();
+
+// Shared student screens. Reading another video's progress never changes the active course.
+var catalogParent='s-home',discoveryParent='s-discover',discoverTopic='',libraryScroll=0;
+const rwId=id=>document.getElementById(id);
+function currentPage(){return document.querySelector('.screen.on')?.id;}
+const rwTitles=['','我的新形象有没有很惊艳？','一周只嗦粉，外国人受得了吗？','用 100 块逛德国超市'];
+const rwEnglish=['','How do you like my new look?','A week of rice noodles','A German grocery run on 100 yuan'];
+function rwCourse(n){return n===COURSE?S:S.cv?.[n]||{};}
+function courseStats(n){
+ const v=rwCourse(n),c=n===1?C1:COURSES[n];
+ const qs=n===1?c.Qs:c.qs,modes=n===1?c.MODEQ:c.modeq;
+ const picks=v.ccPick||{};
+ const tasks=[v.videoSeen,v.scriptSeen,v.cardsDone||v.cardRound,v.gamesDone,
+  qs.every((x,i)=>v.qPick?.[i]!=null),v.stageCorrect!=null,v.modeVer===5&&Object.keys(v.modePicks||{}).length>=modes.length,
+  CHOICES[n].every((q,i)=>q.type==='think'||picks[i]!=null)];
+ if(n===1)tasks.push([0,1,2].every(i=>S.dmDone?.[i]),S.likeGuess);
+ return tasks.map(Boolean);
+}
+function courseActivity(n){return !!(Object.keys(rwCourse(n).visit||{}).length||courseStats(n).some(Boolean));}
+function routeChanged(prev,id){
+ if(prev!==id)PhraseLab.stop();
+ if(prev==='s-discover')libraryScroll=window.scrollY;
+ if(id==='s-video'||(NAV_BACK&&NAV_ROOT==='s-discover'))discoveryParent='s-discover';
+ else if(['s-weekly','s-chall'].includes(id)&&prev!==id)discoveryParent=['s-report','s-discover','s-home','s-hub'].includes(prev)?prev:'s-discover';
+ if(['s-report','s-discover','s-prac','s-video-hub','s-video','s-weekly','s-chall'].includes(id))rwId('lvbadge').textContent='';
+ if(id==='s-hub'||UNIT_SCR[id]){S.projectActive=!!UNIT_MODE;save();}
+ document.body.dataset.screen=id;
+ if(id==='s-home')renderLanding();
+}
+function rwLink(icon,cn,en,fn,info=''){
+ return `<button type="button" class="rw-link" onclick="${fn}"><span class="rw-ic">${ico(icon,22)}</span><span>${esc(cn)}<small>${esc(en)}</small></span><em>${esc(info)} ›</em></button>`;
+}
+function rwCover(n){
+ const four='<path d="M0 -13Q2 -2 12 0Q2 2 0 13Q-2 2 -12 0Q-2 -2 0 -13" fill="#fff7dc"/>';
+ const art=[
+ '',
+ `<g transform="translate(115 72) rotate(-22)"><rect x="-10" y="35" width="20" height="53" rx="9" fill="#cc5937"/><ellipse rx="51" ry="54" fill="#b44c36"/><ellipse cy="-4" rx="50" ry="53" fill="#fff1cb"/><ellipse cy="-4" rx="41" ry="44" fill="#749b94"/><path d="M-34 5Q-35 -32 -7 -35Q17 -43 27 -9Q19 -12 10 -29Q4 -17 -14 -13Z" fill="#342d2c"/><path d="M-25 26 24 -24M-11 34 30 -7" stroke="#fff7e9" stroke-opacity=".54" stroke-width="6" stroke-linecap="round"/></g><g transform="translate(55 103) rotate(-21)"><path d="M-6 -24 7 -24 8 49Q0 56 -7 49Z" fill="#28605b"/><rect x="-17" y="-46" width="34" height="36" rx="3" fill="#2c3933"/><path d="M-16 -19H16" stroke="#f2c965" stroke-width="6"/></g><g transform="translate(202 36)">${four}</g><g transform="translate(187 67) scale(.52)">${four}</g>`,
+ `<path d="M35 82C46 158 186 158 205 82Z" fill="#ee7449"/><path d="M59 120Q114 141 181 120" fill="none" stroke="#ac3820" stroke-width="7"/><ellipse cx="120" cy="81" rx="85" ry="23" fill="#fff3da"/><ellipse cx="120" cy="82" rx="74" ry="15" fill="#bc4923"/><g stroke="#ffdb83" fill="none" stroke-width="5" stroke-linecap="round"><path d="M99 88Q114 76 109 50Q102 22 126 31Q140 33 128 56Q120 74 147 84"/><path d="M88 84Q106 79 101 50Q96 17 127 22Q151 26 137 55Q127 72 159 84"/><path d="M109 88Q120 76 117 51T121 40Q119 70 130 88"/></g><path d="m118 38 116 -29M113 46 124 -20" stroke="#673927" stroke-width="5" stroke-linecap="round"/><path d="M66 84Q40 33 83 67Q100 41 91 75L75 88Z" fill="#6c933a"/><path d="M164 75l12 6M82 76l-6 -12" stroke="#a8b356" stroke-width="7"/>`,
+ `<g transform="rotate(5 119 79)"><rect x="76" y="2" width="23" height="116" rx="12" transform="rotate(-21 89 65)" fill="#e09a43"/><path d="M75 25l-11 13m18 4L71 57" stroke="#ffe49b" stroke-width="5"/><path d="M143 65Q122 31 154 27Q176 -1 188 33Q210 59 161 71Z" fill="#416e50"/><path d="M161 65 175 26" stroke="#abcd65" stroke-width="4"/><rect x="113" y="24" width="32" height="63" rx="4" fill="#fff3ef"/><path d="M113 26 120 11H139L145 26Z" fill="#43938e"/><circle cx="129" cy="46" r="7" fill="#e37247"/><path d="M46 58H201L181 139H64Z" fill="#f6c676"/><path d="M46 61H201" stroke="#e3754b" stroke-width="10" stroke-linecap="round"/><path d="M92 70Q117 145 154 70" stroke="#8c4a34" fill="none" stroke-linecap="round" stroke-width="7"/></g><g transform="translate(37 36)">${four}</g>`
+ ][n];
+ return `<svg class="rw-art" viewBox="0 0 240 156" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect width="240" height="156" fill="${['','#f4c9ae','#f6dfad','#b4d6ca'][n]}"/><circle cx="119" cy="96" r="86" fill="#fff9de" opacity=".35"/><ellipse cx="122" cy="141" rx="78" ry="8" fill="#543320" opacity=".1"/>${art}</svg>`;
+}
+function rwCard(n){
+ const arr=courseStats(n),count=arr.filter(Boolean).length,pc=Math.round(count/arr.length*100);
+ const author=n===1?'铁蛋儿 Tyler':COURSES[n].creator;
+ return `<button type="button" class="rw-course" onclick="openCourse(${n})">
+  <div class="rw-thumb">${rwCover(n)}<span>0${n}</span></div>
+  <div class="rw-desc"><div class="rw-over">${esc(author)}<span>${count===arr.length?'✓ 已完成':count+'/'+arr.length}</span></div>
+  <strong>${rwTitles[n]}</strong><small lang="en">${rwEnglish[n]}</small>
+  <div class="rw-track" aria-hidden="true"><i style="width:${pc}%"></i></div></div></button>`;
+}
+function rwProject(){
+ const [a,b]=unitProgress();
+ return rwLink('pen','发帖与互动','Unit project','openUnitProject()',a+'/'+b);
+}
+function renderCatalog(){
+ const el=rwId('challenge-video-content');el.className='rw';
+ el.innerHTML=`<div class="rw-path"><strong>每条精讲视频</strong><p>学表达　→　看懂视频　→　读评论</p><small>Language basics　·　Understand　·　Read comments</small>
+ <small>视频二、三目前开放前两课。所有单元项目任务都可以提前查看。</small></div>
+ <div class="rw-grid">${[1,2,3].map(rwCard).join('')}</div>
+ <div class="rw-head"><h2>单元项目 <small>Project</small></h2></div>
+ ${rwProject()}<div class="rw-head"><h2>课外练习 <small>Explore</small></h2></div>${rwLink('film','更多视频','Independent viewing','goDiscover()')}`;
+}
+function resumeSite(){
+ if(S.projectActive){openUnitProject();if(pathCurrent())hubContinue();return;}
+ const n=S.course||1;
+ if(!homeStarted()){openCourse(1);goWatch();return;}
+ openCourse(n);if(pathCurrent())hubContinue();
+}
+function rwListen(){openCourse(S.course||1);goScript();}
+function renderLanding(){
+ const n=S.course||1,project=S.projectActive,pr=unitProgress(),arr=courseStats(n),step=arr.indexOf(false);
+ const task=project?UNIT_LV.tasks.find(t=>!t.done()):coursePath(n).flatMap(l=>l.tasks)[step];
+ const recent=homeStarted()||project;
+ rwId('rw-action').innerHTML=`<button id="home-start" type="button" onclick="homeStart()">${recent?(task?'继续学习　Continue':'查看课程　Review'):'开始学习　Start learning'} <span>→</span></button>${recent?'<div class="rw-current">'+(project?'单元项目':'视频 '+n)+' · '+(task?task.n:'已完成')+'</div>':''}`;
+ rwId('rw-courses').innerHTML=[1,2,3].map(rwCard).join('');
+ rwId('rw-project').innerHTML=rwProject();
+ const position=guideFor(n).at(+listeningState(n).listenProgress);
+ rwId('rw-shortcuts').innerHTML=rwLink('play',position?'继续听读 · 第 '+position.idx+' 句':'边听边读','Video '+n+' · Listen & read','rwListen()')+rwLink('mail','每周一帖','Weekly post','goWeekly()')+rwLink('cards','今日练习','Daily practice','goPrac()');
+}
+function goDiscover(restore){
+ renderDiscover();show('s-discover');
+ if(restore)requestAnimationFrame(()=>window.scrollTo(0,libraryScroll));
+}
+function renderDiscover(){
+ const list=vidList().filter(v=>!v.draft&&!v.core),topics=['',...new Set(list.map(v=>v.topic).filter(Boolean))],w=weeklyNow()[0];
+ if(!topics.includes(discoverTopic))discoverTopic='';
+ const rows=list.filter(v=>!discoverTopic||v.topic===discoverTopic);
+ const featured=w?`<button class="rw-feature" type="button" onclick="goWeekly()"><div><b>每周一帖　Weekly post</b><strong>${esc(w.text)}</strong><small class="en-x">${esc(w.en||'')}</small><span>${S.wk?.[w.id]?.done?'查看我的评论':'读一读，写评论'}　→</span></div><img src="dog-variants/dog-08-clean.webp" alt=""></button>`:'';
+ rwId('rw-discovery').innerHTML=featured+`<div class="rw-links">${rwLink('flag','真实挑战','Real-world tasks','goChall()')}${rwLink('bubbles','找表达','Phrase bank','PhraseLab.bank()')}</div>
+ <div class="rw-head"><h2>更多视频 <small>Extra videos</small></h2><small>${rows.length} 条</small></div>
+ <div class="rw-filter">${topics.map((t,i)=>`<button type="button" data-topic="${i}" aria-pressed="${t===discoverTopic}">${esc(({food:'美食 Food',life:'日常 Life',custom:'习俗 Customs'})[t]||t||'全部 All')}</button>`).join('')}</div>
+ <div class="rw-videos">${rows.map((v,i)=>rwLink(vidDone(v.id)?'check':'play',v.title,v.creator||v.topic||'视频', 'goVideoByIndex('+list.indexOf(v)+')')).join('')||'<p>拓展视频正在准备中 · More videos coming soon</p>'}</div>`;
+ rwId('rw-discovery').querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{discoverTopic=topics[+b.dataset.topic];renderDiscover();rwId('rw-discovery').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});});
+}
+function goVideoByIndex(idx){const v=vidList().filter(v=>!v.draft&&!v.core)[idx];if(v)goVideo(v.id);}
+function renderSummary(){
+ const [c,total]=unitProgress();
+ rwId('rw-review').innerHTML=`<div class="rw-path"><strong>已完成 ${c} / ${total} 项</strong><p>读读你的观众怎么回应。你想表达的意思，和他们听到的一样吗？</p><small>Did your message come across as you intended?</small></div>
+ <div class="rw-links">${rwLink('pen','我的作品集','My portfolio','openPortfolio()')}${rwLink('people','对照观众','Audience check',"tJump('aud')")}${rwLink('book','查看项目','Project tasks','openUnitProject()')}${rwLink('steps','学习报告','Learning record','showReport();revealReport()')}</div>`;
+}
+function reportBlock(){
+ const a=S.aud||{};
+ return `<div class="rep-sec"><div class="rep-k">单元学习记录 · Unit overview</div>${[1,2,3].map(n=>{
+ const st=courseStats(n),v=rwCourse(n),ans=(v.qResults||[]).filter(x=>x!=null);
+ return `<div class="rep-row"><span>${esc(rwTitles[n])}</span><span>任务 ${st.filter(Boolean).length}/${st.length} · ${ans.length?'已答题中答对 '+ans.filter(Boolean).length+'/'+ans.length:'暂无答题'}</span></div>`;
+ }).join('')}${[['观众反馈',a.real],['我的回复',a.reply],['修改稿',a.revision]].filter(x=>x[1]).map(([k,v])=>'<div class="rep-row">'+k+'　'+esc(v)+'</div>').join('')}</div>`;
+}
+function renderMyTools(){
+ rwId('rw-tools').innerHTML=`<div class="rw-links">${rwLink('pen','我的作品集','My portfolio','openPortfolio()')}${rwLink('steps','学习报告','Learning record','revealReport()')}</div>
+ <div class="rw-settings"><button type="button" onclick="Projector.open()">${ico('play',18)} 课堂投影 <small>Present</small></button>
+ <button type="button" id="rw-quiet" onclick="ollieMode(!S.quiet)">${S.quiet?'显示奥莉 · Show Ollie':'收起奥莉 · Hide Ollie'}</button></div>`;
+}
+function revealReport(){const box=rwId('me-rec');box.open=true;box.scrollIntoView({block:'start'});}
+function ollieMode(hide){S.quiet=hide;document.body.classList.toggle('rw-quiet',hide);save();renderMyTools();}
+
+
+var Projector=(function(){
+ let sheet,i=0,cnEn=false,reveal=false;
+ function render(){
+  const q=Qs[i];
+  const list=q.opts.map(o=>`<div class="rw-option ${reveal&&o.correct?'correct':''}">${reveal&&o.correct?'✓ ':''}${esc(o.cn)}${cnEn?'<small>'+esc(o.en||'')+'</small>':''}</div>`).join('');
+  sheet.querySelector('.rw-slide').innerHTML=`<small>视频 ${COURSE} · ${esc(COURSE_T[0])}　${i+1} / ${Qs.length}</small>
+    <h2>${esc(q.cn)}</h2>${cnEn?'<p>'+esc(q.en||'')+'</p>':''}<div class="rw-options">${list}</div>`;
+  const btn=k=>sheet.querySelector('[data-key="'+k+'"]');
+  btn('prev').disabled=i===0;btn('next').disabled=i===Qs.length-1;
+  btn('answer').textContent=reveal?'隐藏答案 Hide':'揭晓答案 Reveal';
+  btn('english').setAttribute('aria-pressed',String(cnEn));
+ }
+ function open(){
+  if(!sheet){
+   sheet=document.createElement('dialog');sheet.id='rw-projector';sheet.className='rw';sheet.setAttribute('aria-label','课堂投影 · Present');
+   sheet.innerHTML=`<header><strong>课堂投影</strong><button type="button" data-key="english">EN</button><button type="button" data-key="close">退出 ×</button></header><div class="rw-slide" aria-live="polite"></div>
+   <footer><button type="button" data-key="prev">‹ 上一题</button><button type="button" data-key="answer">揭晓答案</button><button type="button" data-key="next">下一题 ›</button></footer>`;
+   document.body.appendChild(sheet);
+   sheet.onclick=e=>{const op=e.target.dataset.key;if(!op)return;
+    if(op==='close')return sheet.close();
+    if(op==='english')cnEn=!cnEn;
+    if(op==='answer')reveal=!reveal;
+    if(op==='prev'||op==='next'){i+=op==='prev'?-1:1;reveal=false;}
+    render();
+   };
+   sheet.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();sheet.querySelector(e.key==='ArrowLeft'?'[data-key="prev"]':'[data-key="next"]').click();}};
+  }
+  i=0;reveal=false;cnEn=false;render();sheet.showModal();
+ }
+ return {open};
+})();
+
+// Course view. Make the next task obvious and keep the full list available.
+function courseHeader(cur,done){
+ const heading=UNIT_MODE?'发帖与互动':rwTitles[COURSE];
+ rwId('hb-course').innerHTML=`<small>第 1 单元　·　${UNIT_MODE?'单元项目':'精讲视频 0'+COURSE}</small><h1>${heading}</h1>
+  <p lang="en">${UNIT_MODE?'Unit project · Create a post and join the conversation':rwEnglish[COURSE]}</p>`;
+ const lv=cur&&PATH[cur[0]],task=cur&&lv.tasks[cur[1]];
+ const nextTitle=task?task.n:UNIT_MODE?'查看项目回顾':'返回课程目录';
+ const nextEn=task?task.en:UNIT_MODE?'View project review':'Choose another video';
+ const label=cur?(done?'继续':'开始'):'完成';
+ rwId('hb-cont').innerHTML=`<button type="button" class="rw-resume" onclick="${cur?'hubContinue()':UNIT_MODE?'showWriteSummary()':'goChallengeVideos()'}">
+  <span>${ico(task?task.ic:'check',24)}</span><div><b>${esc(nextTitle)}</b><small>${esc(nextEn)}</small></div><strong>${label}　→</strong></button>`;
+ rwId('rw-task-heading').hidden=UNIT_MODE;
+ const aside=rwId('tw-box');
+ aside.innerHTML=UNIT_MODE?rwLink('pen','我的作品集','My portfolio','openPortfolio()'):'';
+}
+// One personal check per skill. The first two are specific to the video.
+function rwEvidence(){
+ const k=COURSE,checks=S.selfCheck||{};
+ const items=[
+ ['listen'+k,'我能听懂这条视频讲了什么','I can follow this video.',S.videoSeen?'再听一次':'看视频','goWatch()'],
+ ['structure'+k,'我能说出这项挑战的过程和结果','I can explain how the challenge went.',stagingDone()?'查看结构':'试一试',"tJump('staging')"],
+ ['post','我能写一条结构清楚的挑战笔记','I can write a challenge post.',S.post?.title?'看作品':'写一稿',S.post?.title?'openPortfolio()':"MyWork.go('post')"],
+ ['comment','我能写一条切题的评论，接着回复','I can comment and follow up.',S.commentChecked?'看评论':'写评论',S.commentChecked?"MyWork.open('practice')":"tJump('write')"],
+ ['audience','我能根据读者的反馈回复或改写','I can respond to feedback or revise my post.',audDone()?'看修改':'看反馈',"tJump('aud')"]
+ ];
+ return `<section class="me-card rw rw-checks"><h2>我现在能…… <small>Self-check</small></h2>
+ <p>自己勾选有把握的能力。前两项对应视频 ${k}，后三项对应单元项目。</p>
+ <p class="en-x">Check what you can do. The first two skills refer to Video ${k}. The rest apply to the project.</p>
+ ${items.map(([id,cn,en,cta,fn])=>`<div><label><input type="checkbox" ${checks[id]?'checked':''} onchange="updateSkill('${id}',this.checked)"><span>${cn}<small lang="en">${en}</small></span></label><button type="button" onclick="${fn}">${cta} ›</button></div>`).join('')}</section>`;
+}
+function updateSkill(id,value){S.selfCheck=S.selfCheck||{};S.selfCheck[id]=value;save();}
+
+function creditPractice(n){
+ if(n===COURSE){S.cardRound=true;return;}
+ S.cv=S.cv||{};S.cv[n]=S.cv[n]||{};S.cv[n].cardRound=true;
+}
+function mapPriorPractice(){
+ if(S.practiceMapped)return;
+ // Existing records counted any past practice round toward video 1.
+ if(S.prRounds)creditPractice(1);
+ S.practiceMapped=true;
+}
+
 // ── INIT ──────────────────────────────────────────────────────
-load();prSrsMigrate();courseInit();
+load();prSrsMigrate();courseInit();mapPriorPractice();document.body.classList.toggle('rw-quiet',!!S.quiet);document.body.dataset.screen='s-home';
 S.unlocked=[0,1,2,3];S.l1Done=l1Complete();
+{
+ // Seed the local library for refresh and offline use. Online edits still load from content.json.
+ const library={"weekly":[{"id":"w1","start":"2026-11-02","kind":"热评","kind_en":"Hot comment","src":"铁蛋「我的新形象有没有很惊艳」评论区","src_en":"From the comments on Tyler's video","link":"","who":"网友","text":"为啥染了黑头发显得更年轻了呢[表情]","en":"How come dyeing his hair black makes him look younger? [sticker]","likes":1491,"words":[["为啥","wèishá","why (informal)"],["染","rǎn","to dye"],["黑头发","hēi tóufa","black hair"],["显得","xiǎnde","to look; to seem"],["年轻","niánqīng","young"]],"q":{"zh":"这位网友觉得铁蛋染了黑头发以后怎么样？","en":"What does this user think of Tyler after he dyed his hair black?","opts":[["看起来更年轻了","He looks younger"],["看起来更老了","He looks older"],["看起来像中国人了","He looks Chinese now"]],"ans":0},"task":{"zh":"学这位网友，用「为啥……呢」给铁蛋写一条评论，问一个你好奇的问题。","en":"Like this user, write a comment to Tyler with 「为啥……呢」, asking something you are curious about.","hint":"为啥你的孩子一眼就认出你了呢？"}},{"id":"w2","start":"2026-11-09","kind":"热评","kind_en":"Hot comment","src":"铁蛋「我的新形象有没有很惊艳」评论区","src_en":"From the comments on Tyler's video","link":"","who":"网友","text":"铁蛋还是黑头发显得你高级，有点像费翔[表情]","en":"Tyler, black hair really makes you look classy — you look a bit like Fei Xiang [emoji]","likes":834,"words":[["还是","háishi","… is better after all"],["高级","gāojí","classy; high-end"],["有点像","yǒudiǎn xiàng","looks a bit like"],["显得","xiǎnde","to look; to seem"],["费翔","Fèi Xiáng","Fei Xiang (a singer)"]],"q":{"zh":"这位网友觉得铁蛋像谁？","en":"Who does this user think Tyler looks like?","opts":[["费翔","Fei Xiang"],["马斯克","Musk"],["巴斯光年","Buzz Lightyear"]],"ans":0},"task":{"zh":"用「有点像……」写一条评论：你觉得染发以后的铁蛋像谁？","en":"Write a comment with 「有点像……」: who do you think Tyler looks like with dyed hair?","hint":"铁蛋染了头发以后有点像……"}},{"id":"w3","start":"2026-11-16","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/UcYyMs7tDP","who":"庐可思议","text":"一周只嗦粉，外国人受得了吗？","en":"One week of only rice noodles: can a foreigner take it?","words":[["一周","yī zhōu","one week"],["只","zhǐ","only"],["嗦粉","suō fěn","to slurp rice noodles (Guangxi)"],["外国人","wàiguórén","foreigner"],["受得了","shòu de liǎo","can stand; can bear"]],"q":{"zh":"这个标题想让观众好奇什么？","en":"What does this title make viewers curious about?","opts":[["外国人能不能一个星期只吃粉","Whether a foreigner can eat only rice noodles for a week"],["哪里的粉最便宜","Where noodles are cheapest"],["怎么自己做粉","How to make noodles yourself"]],"ans":0},"task":{"zh":"学这个标题，用「……受得了吗？」给博主写一条评论。","en":"Like the title, write a comment to the creator with 「……受得了吗？」.","hint":"一周只吃螺蛳粉，你的胃受得了吗？"}},{"id":"w4","start":"2026-11-23","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/2qT9FJzE2H2","who":"德国小伙儿吴雨翔","text":"用100人民币逛德国超市，物价便宜到离谱？","en":"Shopping at a German supermarket with 100 yuan: are prices ridiculously cheap?","words":[["逛","guàng","to stroll; to browse (a shop)"],["超市","chāoshì","supermarket"],["物价","wùjià","prices"],["便宜","piányi","cheap"],["离谱","lípǔ","outrageous; ridiculous (informal)"]],"q":{"zh":"标题说德国超市的东西怎么样？","en":"What does the title say about things in the German supermarket?","opts":[["太贵了","Too expensive"],["和中国的一样","The same as in China"],["便宜得让人不敢相信","So cheap it’s hard to believe"]],"ans":2},"task":{"zh":"用「……到离谱」写一条评论。","en":"Write a comment with 「……到离谱」.","hint":"这块巧克力也太大了，大到离谱！"}},{"id":"w5","start":"2026-11-30","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/AaJVkFxlQF1","who":"罗杰老外不太外","text":"老铁们，这大油边味道舒适挺带派，但是别轻易挑战呐！","en":"Hey buddies, this dayoubian tastes great and is so cool, but don’t take it on lightly!","words":[["老铁","lǎotiě","buddy (Northeastern slang)"],["味道","wèidao","taste; flavor"],["舒适","shūshì","comfortable; here: really satisfying"],["带派","dàipài","cool; impressive (Northeastern slang)"],["轻易","qīngyì","lightly; easily"]],"q":{"zh":"标题里的「老铁们」是在叫谁？","en":"Who is “老铁们” calling in the title?","opts":[["他的老师","His teacher"],["看视频的观众","The viewers"],["饭店老板","The restaurant owner"]],"ans":1},"task":{"zh":"学博主的东北话，用「老铁们」开头写一条评论。","en":"Like the creator’s Northeastern style, start a comment with 「老铁们」.","hint":"老铁们，这大油边看着就香！"}},{"id":"w6","start":"2026-12-07","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/3kW0G35yixM","who":"丹妞在中国","text":"老外第一次打麻将！竟然还赢啦！","en":"A foreigner plays mahjong for the first time, and actually wins!","words":[["老外","lǎowài","foreigner (informal)"],["第一次","dì yī cì","the first time"],["打麻将","dǎ májiàng","to play mahjong"],["竟然","jìngrán","unexpectedly; actually"],["赢","yíng","to win"]],"q":{"zh":"标题里的「竟然」说明什么？","en":"What does “竟然” show in the title?","opts":[["赢了让人没想到","Winning was unexpected"],["博主经常赢","The creator often wins"],["博主输了","The creator lost"]],"ans":0},"task":{"zh":"用「竟然」写一条评论，说说你没想到的事。","en":"Write a comment with 「竟然」 about something you didn’t expect.","hint":"第一次打就赢了，你竟然这么厉害！"}},{"id":"w7","start":"2026-12-14","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/7t21zgTP0iF","who":"曹操来了","text":"卡片机挑战 你的城市出片吗？","en":"Compact camera challenge: is your city photogenic?","words":[["卡片机","kǎpiànjī","compact camera"],["挑战","tiǎozhàn","challenge"],["城市","chéngshì","city"],["出片","chūpiàn","to look good in photos (internet slang)"],["拍照","pāizhào","to take photos"]],"q":{"zh":"「你的城市出片吗？」是在问什么？","en":"What is “你的城市出片吗？” asking?","opts":[["你的城市大不大","Whether your city is big"],["你的城市有没有电影院","Whether your city has a cinema"],["你的城市拍出来的照片好不好看","Whether your city looks good in photos"]],"ans":2},"task":{"zh":"回答标题的问题：用「……很出片」介绍你的城市。","en":"Answer the title: introduce your city with 「……很出片」.","hint":"我的城市秋天很出片！"}},{"id":"w8","start":"2026-12-21","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/4irf17jAvk9","who":"Finn","text":"荷兰人《随机金额吃零食》挑战！","en":"A Dutch guy’s “random amount for snacks” challenge!","words":[["荷兰人","Hélánrén","Dutch person"],["随机","suíjī","random"],["金额","jīn’é","amount of money"],["零食","língshí","snacks"],["挑战","tiǎozhàn","challenge"]],"q":{"zh":"这个挑战是什么？","en":"What is the challenge?","opts":[["抽到多少钱，就用多少钱买零食","Buy snacks with whatever amount he draws"],["每天吃一种零食","Eat one snack a day"],["自己做零食","Make snacks himself"]],"ans":0},"task":{"zh":"用「如果是我……」写一条评论：你会买什么零食？","en":"Write a comment with 「如果是我……」: what snacks would you buy?","hint":"如果是我抽到100块，我会买很多辣条！"}},{"id":"w9","start":"2026-12-28","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/61PXFqN9Qp7","who":"帅山姆先生在中国","text":"老外对中国火锅的开发不足1%…这都能吃?!","en":"Foreigners have explored less than 1% of Chinese hot pot… you can eat this?!","words":[["火锅","huǒguō","hot pot"],["开发","kāifā","to develop; to explore"],["不足","bùzú","less than"],["都","dōu","even (这都……)"],["能吃","néng chī","edible; can be eaten"]],"q":{"zh":"「这都能吃？！」表达什么？","en":"What does “这都能吃？！” express?","opts":[["很生气","Anger"],["很吃惊，没想到这个也能吃","Surprise: he didn’t expect this could be eaten"],["很饿","Hunger"]],"ans":1},"task":{"zh":"用「这都能……？！」写一条吃惊的评论。","en":"Write a surprised comment with 「这都能……？！」.","hint":"鸭肠这都能涮？！"}},{"id":"w10","start":"2027-01-04","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/3LT9ykqVcOW","who":"进口马可","text":"老外挑战皮蛋豆腐","en":"A foreigner takes on century egg with tofu","words":[["老外","lǎowài","foreigner (informal)"],["挑战","tiǎozhàn","to challenge; to take on"],["皮蛋","pídàn","century egg"],["豆腐","dòufu","tofu"],["敢","gǎn","to dare"]],"q":{"zh":"为什么吃皮蛋豆腐算「挑战」？","en":"Why is eating century egg with tofu a “challenge”?","opts":[["皮蛋很贵","Century eggs are expensive"],["豆腐很难做","Tofu is hard to make"],["很多外国人觉得皮蛋的样子和味道很奇怪","Many foreigners find century eggs strange in look and taste"]],"ans":2},"task":{"zh":"用「你敢……吗？」问博主一个问题。","en":"Ask the creator a question with 「你敢……吗？」.","hint":"下次你敢吃臭豆腐吗？"}},{"id":"w11","start":"2027-01-11","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/2QrX0tgzOQs","who":"老外顾斯Gus","text":"老外挑战成都腐乳","en":"A foreigner takes on Chengdu fermented tofu","words":[["成都","Chéngdū","Chengdu"],["腐乳","fǔrǔ","fermented tofu"],["菜市场","càishìchǎng","food market"],["第一次","dì yī cì","the first time"],["挑战","tiǎozhàn","to challenge; to take on"]],"q":{"zh":"博主是在哪里买到腐乳的？","en":"Where does the creator get the fermented tofu?","opts":[["成都的菜市场","A food market in Chengdu"],["德国的超市","A German supermarket"],["网上","Online"]],"ans":0},"task":{"zh":"用「第一次……」写一条评论，说说你第一次吃中国菜的感觉。","en":"Write a comment with 「第一次……」 about the first time you ate a Chinese dish.","hint":"我第一次吃腐乳的时候也觉得很咸！"}},{"id":"w12","start":"2027-01-18","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/AEwAGiaIXl2","who":"德国人Leo乐柏说","text":"外国人第三次挑战螺狮粉~辣到模糊？","en":"A foreigner’s third try at luosifen: so spicy it’s blurry?","words":[["第三次","dì sān cì","the third time"],["螺蛳粉","luósīfěn","river-snail rice noodles (written 螺狮粉 in the title)"],["辣","là","spicy"],["模糊","móhu","blurry"],["挑战","tiǎozhàn","to challenge; to take on"]],"q":{"zh":"「辣到模糊」是什么意思？","en":"What does “辣到模糊” mean?","opts":[["一点都不辣","Not spicy at all"],["辣得眼睛都看不清了","So spicy his eyes can’t see clearly"],["粉很模糊","The noodles are blurry"]],"ans":1},"task":{"zh":"用「……到……」写一条夸张的评论。","en":"Write an exaggerated comment with 「……到……」.","hint":"我看着都辣到流眼泪了！"}},{"id":"w13","start":"2027-01-25","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/4Gw5NA3cCrk","who":"小马逛吃","text":"在国外太想吃包子了，一口气做50个","en":"Missing baozi so much abroad, I made 50 in one go","words":[["国外","guówài","abroad"],["太……了","tài … le","too …; so …"],["想","xiǎng","to miss; to want"],["包子","bāozi","steamed bun"],["一口气","yīkǒuqì","in one go"]],"q":{"zh":"「一口气做50个」是什么意思？","en":"What does “一口气做50个” mean?","opts":[["不停地、一次做了50个","Made 50 at one stretch"],["用50口气做","Made them with 50 breaths"],["做了50天","Spent 50 days making them"]],"ans":0},"task":{"zh":"用「太想……了」写一条评论。","en":"Write a comment with 「太想……了」.","hint":"看完我也太想吃包子了！"}},{"id":"w14","start":"2027-02-01","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/1CPffrEeKuA","who":"北大留子盖文儿","text":"俩外国帅哥挑战女巫的毒药","en":"Two handsome foreign guys take on the witch’s poison","words":[["俩","liǎ","two (informal)"],["帅哥","shuàigē","handsome guy"],["女巫","nǚwū","witch"],["毒药","dúyào","poison"],["挑战","tiǎozhàn","to challenge; to take on"]],"q":{"zh":"标题里的「俩」是什么意思？","en":"What does “俩” mean in the title?","opts":[["很多","Many"],["一个","One"],["两个","Two"]],"ans":2},"task":{"zh":"用「你们俩」写一条评论。","en":"Write a comment with 「你们俩」.","hint":"你们俩谁吃到「毒药」了？"}},{"id":"w15","start":"2027-02-08","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/2R6GPrPGAWs","who":"保保熊","text":"挑战第一次在中国开车！","en":"Challenge: driving in China for the first time!","words":[["挑战","tiǎozhàn","challenge"],["第一次","dì yī cì","the first time"],["开车","kāichē","to drive"],["紧张","jǐnzhāng","nervous"],["比","bǐ","than (comparison)"]],"q":{"zh":"他挑战的是什么？","en":"What is his challenge?","opts":[["第一次坐地铁","Riding the subway for the first time"],["第一次在中国开车","Driving in China for the first time"],["第一次学开车","Learning to drive for the first time"]],"ans":1},"task":{"zh":"用「比」写一条评论：在中国开车和在你的国家开车，哪个难？","en":"Write a comment with 「比」: is driving harder in China or in your country?","hint":"我觉得在中国开车比在美国难！"}},{"id":"w16","start":"2027-02-15","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/6qiGhUv741B","who":"Alexx雷","text":"上海把意大利人带回家了？！","en":"Shanghai brought the Italian home?!","words":[["上海","Shànghǎi","Shanghai"],["意大利人","Yìdàlìrén","Italian (person)"],["带","dài","to bring; to take"],["回家","huí jiā","to go home"],["想家","xiǎng jiā","to be homesick"]],"q":{"zh":"博主的挑战是什么？","en":"What is the creator’s challenge?","opts":[["不坐飞机，在上海找到回家的感觉","Find the feeling of home in Shanghai without flying"],["在上海找工作","Find a job in Shanghai"],["带朋友回意大利","Take a friend back to Italy"]],"ans":0},"task":{"zh":"用「……让我想家了」写一条评论。","en":"Write a comment with 「……让我想家了」.","hint":"这碗面让我也想家了！"}},{"id":"w17","start":"2027-02-22","kind":"标题","kind_en":"Post title","src":"小红书视频","src_en":"Xiaohongshu video","link":"https://xhslink.cn/o/1ojRNwGZTgs","who":"阿菊Addy","text":"缓解经痛都那么千奇百怪吗？","en":"Are ways to ease period pain really that strange?","words":[["缓解","huǎnjiě","to ease; to relieve"],["经痛","jīngtòng","period pain"],["千奇百怪","qiānqí-bǎiguài","all kinds of strange things"],["那么","nàme","so; that"],["方法","fāngfǎ","method"]],"q":{"zh":"「千奇百怪」是什么意思？","en":"What does “千奇百怪” mean?","opts":[["很便宜","Very cheap"],["各种各样、很奇怪","All sorts of strange things"],["很好用","Very useful"]],"ans":1},"task":{"zh":"用「千奇百怪」写一条评论。","en":"Write a comment with 「千奇百怪」.","hint":"中国的小妙招真是千奇百怪！"}}],"videos":[{"id":"v2","draft":true,"title":"示例：这里写视频标题","creator":"博主名字","link":"","intro":"一句话介绍这条视频：谁、挑战什么。","intro_en":"One line about the video: who, and what the challenge is.","lines":[{"sp":"博主","zh":"今天我挑战一天只说中文。","en":"Today I'm challenging myself to speak only Chinese for a day."},{"sp":"博主","zh":"你们觉得我能坚持到晚上吗？","en":"Do you think I can last until tonight?"}],"words":[["挑战","tiǎozhàn","challenge; to challenge"],["坚持","jiānchí","to keep going; to persist"]],"patterns":[{"zh":"你们觉得……吗？","en":"Do you think …?","note":"用问题结尾，邀请观众评论。","note_en":"End with a question to invite comments.","ex":"你们觉得我能坚持到晚上吗？","ex_en":"Do you think I can last until tonight?"}],"questions":[{"type":"genre","zh":"他挑战的是什么？","en":"What is the challenge?","opts":[["一天只说中文","Speak only Chinese for a day"],["一天不吃饭","Not eat for a day"],["一天不用手机","No phone for a day"]],"ans":0,"why":"开头就说清楚了挑战是什么，这是「挑战设定」。","why_en":"He states the challenge at the start: that's the Challenge stage."},{"type":"genre","zh":"和铁蛋的视频比，哪里不一样？","en":"How is it different from Tyler's video?","opts":[["没有「引出话题」，直接开始挑战","No premise; it starts with the challenge"],["没有结果","No result"],["一模一样","Exactly the same"]],"ans":0,"why":"阶段可以省略：这条视频直接从挑战开始。","why_en":"Stages can be skipped: this one starts right at the challenge."}]},{"id":"mv-dayoubian","title":"老铁们，这大油边味道舒适挺带派，但是别轻易挑战呐！","creator":"罗杰老外不太外","link":"https://xhslink.cn/o/AaJVkFxlQF1","intro":"外国博主用东北话挑战吃东北大油边。","intro_en":"A foreign creator takes on Northeastern fried pork, speaking the Northeastern dialect.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":0,"why":"这条视频检验的是：博主吃不吃得惯。吃是挑战类视频里最常见的一种。","why_en":"It tests whether the creator can handle the food. Food is the most common kind of challenge."}],"topic":"food"},{"id":"mv-majiang","title":"老外第一次打麻将！竟然还赢啦！","creator":"丹妞在中国","link":"https://xhslink.cn/o/3kW0G35yixM","intro":"俄罗斯博主第一次和中国朋友打麻将。","intro_en":"A Russian creator plays mahjong with Chinese friends for the first time.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":4,"why":"这条视频检验的是：第一次做一件事，能不能上手。","why_en":"It tests whether the creator can manage something for the first time."}],"topic":"life"},{"id":"mv-kapianji","title":"卡片机挑战 你的城市出片吗？","creator":"曹操来了","link":"https://xhslink.cn/o/7t21zgTP0iF","intro":"博主用一台卡片机拍自己的城市，看看出不出片。","intro_en":"The creator shoots his own city with a compact camera to see if it looks good in photos.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":5,"why":"这条视频检验的是：博主能不能做成一件需要动手或技能的事。","why_en":"It tests whether the creator can make or do something that takes skill."}],"topic":"life"},{"id":"mv-suiji","title":"荷兰人《随机金额吃零食》挑战！","creator":"Finn","link":"https://xhslink.cn/o/4irf17jAvk9","intro":"荷兰博主抽到 100 块，在超市买零食。","intro_en":"A Dutch creator draws 100 yuan and buys snacks at a supermarket.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":3,"why":"这条视频先定一个规则（比如钱数），再看在这个规则里能做到什么。","why_en":"It sets a rule (such as a budget) and sees what can be done within it."}],"topic":"food"},{"id":"mv-huoguo","title":"老外对中国火锅的开发不足1%…这都能吃?!","creator":"帅山姆先生在中国","link":"https://xhslink.cn/o/61PXFqN9Qp7","intro":"在北京的外国博主挑战吃火锅里不常见的食材。","intro_en":"A foreign creator in Beijing tries uncommon hot pot ingredients.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":0,"why":"这条视频检验的是：博主吃不吃得惯。吃是挑战类视频里最常见的一种。","why_en":"It tests whether the creator can handle the food. Food is the most common kind of challenge."}],"topic":"food"},{"id":"mv-pidan","title":"老外挑战皮蛋豆腐","creator":"进口马可","link":"https://xhslink.cn/o/3LT9ykqVcOW","intro":"外国博主挑战吃皮蛋豆腐。","intro_en":"A foreign creator takes on preserved egg with tofu.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":0,"why":"这条视频检验的是：博主吃不吃得惯。吃是挑战类视频里最常见的一种。","why_en":"It tests whether the creator can handle the food. Food is the most common kind of challenge."}],"topic":"food"},{"id":"mv-furu","title":"老外挑战成都腐乳","creator":"老外顾斯Gus","link":"https://xhslink.cn/o/2QrX0tgzOQs","intro":"波兰博主逛成都菜市场，第一次吃豆腐乳。","intro_en":"A Polish creator visits a Chengdu market and tries fermented tofu for the first time.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":0,"why":"这条视频检验的是：博主吃不吃得惯。吃是挑战类视频里最常见的一种。","why_en":"It tests whether the creator can handle the food. Food is the most common kind of challenge."}],"topic":"food"},{"id":"mv-luosifen","title":"外国人第三次挑战螺狮粉~辣到模糊？","creator":"德国人Leo乐柏说","link":"https://xhslink.cn/o/AEwAGiaIXl2","intro":"德国博主第三次挑战吃螺蛳粉。","intro_en":"A German creator takes on river snail noodles for the third time.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":0,"why":"这条视频检验的是：博主吃不吃得惯。吃是挑战类视频里最常见的一种。","why_en":"It tests whether the creator can handle the food. Food is the most common kind of challenge."}],"topic":"food"},{"id":"mv-baozi","title":"在国外太想吃包子了，一口气做50个","creator":"小马逛吃","link":"https://xhslink.cn/o/4Gw5NA3cCrk","intro":"博主在国外太想吃包子，挑战一口气做 50 个。","intro_en":"Missing baozi abroad, the creator challenges himself to make 50 at once.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":5,"why":"这条视频检验的是：博主能不能做成一件需要动手或技能的事。","why_en":"It tests whether the creator can make or do something that takes skill."}],"topic":"food"},{"id":"mv-nvwu","title":"俩外国帅哥挑战女巫的毒药","creator":"北大留子盖文儿","link":"https://xhslink.cn/o/1CPffrEeKuA","intro":"博主带德国朋友玩「女巫的毒药」游戏。","intro_en":"The creator plays the “witch’s poison” game with a German friend.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":0,"why":"这条视频检验的是：博主吃不吃得惯。吃是挑战类视频里最常见的一种。","why_en":"It tests whether the creator can handle the food. Food is the most common kind of challenge."}],"topic":"food"},{"id":"mv-kaiche","title":"挑战第一次在中国开车！","creator":"保保熊","link":"https://xhslink.cn/o/2R6GPrPGAWs","intro":"博主第一次在中国开车。","intro_en":"The creator drives in China for the first time.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":4,"why":"这条视频检验的是：第一次做一件事，能不能上手。","why_en":"It tests whether the creator can manage something for the first time."}],"topic":"life"},{"id":"mv-yidali","title":"上海把意大利人带回家了？！","creator":"Alexx雷","link":"https://xhslink.cn/o/6qiGhUv741B","intro":"意大利博主挑战：不坐飞机，在上海找到回家的感觉。","intro_en":"An Italian creator tries to feel at home in Shanghai without flying home.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":4,"why":"这条视频检验的是：第一次做一件事，能不能上手。","why_en":"It tests whether the creator can manage something for the first time."}],"topic":"life"},{"id":"mv-jingtong","title":"缓解经痛都那么千奇百怪吗？","creator":"阿菊Addy","link":"https://xhslink.cn/o/1ojRNwGZTgs","intro":"博主挑战试一试中式缓解经痛的方法。","intro_en":"The creator tries Chinese ways to ease period pain.","think":"看的时候想一想：这条视频有哪几步？和精讲视频相比，少了哪一步、多了哪一步？","think_en":"While you watch, think: what steps does this video have? Compared with the in-depth video, which step is missing, and which is added?","questions":[{"type":"genre","zh":"这条视频挑战的是什么？","en":"What does this video challenge?","opts":[["吃的东西","Food"],["外表和打扮","Looks and dress"],["说话和语言","Speaking and language"],["钱或规则","Money or a rule"],["第一次体验","A first-time experience"],["动手做或技能","Making something or a skill"]],"ans":4,"why":"这条视频检验的是：第一次做一件事，能不能上手。","why_en":"It tests whether the creator can manage something for the first time."}],"topic":"custom"}],"challenges":[{"id":"c1","start":"2026-11-02","e":"👀","zh":"在小红书上关注一位中国博主，看完他最新的一条笔记。","en":"Follow a Chinese creator on Xiaohongshu and read their latest note."},{"id":"c2","start":"2026-11-09","e":"❤️","zh":"给一条你喜欢的笔记点赞、收藏，再留一条中文评论。","en":"Like and save a note you enjoy, then leave a comment in Chinese."},{"id":"c3","start":"2026-11-16","e":"🔍","zh":"在小红书搜「挑战」，找一条挑战类视频，说说它有哪几个阶段。","en":"Search 「挑战」 on Xiaohongshu, find a challenge video and name its stages."},{"id":"c4","start":"2026-11-23","e":"💬","zh":"在一条真实的笔记下面，用「挺……的」或「更……了」写一条评论。","en":"Under a real note, write a comment using 「挺……的」 or 「更……了」."}],"audioPack":{"f":{"我是在中国待了17年的":[0,17136],"老内铁蛋。":[17136,10512],"说话跟本地大爷大妈似的。":[27648,18144],"不看我这一头黄毛":[45792,12960],"根本听不出来我是个老外":[58752,17568],"行，今天我就把这黄毛整黑。":[76320,20448],"看看你们到底骗没骗我。":[96768,17712],"小助手上线。":[114480,11952],"我等了十七年这事。":[126432,13824],"你等了十七年":[140256,11952],"我等这一刻也等好久了！":[152208,16560],"真凉。":[168768,11232],"扎头皮。":[180000,11232],"不一样了哈。":[191232,11232],"是不是":[202464,11232],"还是黑色比较有立体感？":[213696,16992],"是的。":[230688,11232],"辛苦了老婆。":[241920,11376],"好认真工作。":[253296,11232],"我的钱都在你那。":[264528,12528],"你也有点零花。":[277056,11376],"你看":[288432,11232],"文化上也是":[299664,11520],"妻管严呐！":[311184,11232],"挺好的。":[322416,11232],"还没完事儿呢。":[333648,11232],"办事办全套。":[344880,11376],"往前看别跑。":[356256,11520],"眼皮咬合力堪比鳄鱼":[367776,17280],"你别使劲闭":[385056,11232],"我越给你扒你越……":[396288,11952],"睁睁睁往下看。":[408240,12672],"天哪。":[420912,11232],"这不可能。":[432144,11232],"觉得你这把要成功了，":[443376,14112],"别闭别闭":[457488,11376],"wow good job！":[468864,11232],"咱看看两只眼睛的区别。":[480096,16992],"哇～":[497088,11232],"孩子们来了。":[508320,11232],"谁？":[519552,11232],"谁说你俩好看？":[530784,12384],"不像。":[543168,11232],"更像美国人。":[554400,11232],"我本来在后面没看到脸，":[565632,16272],"还寻思什么":[581904,11232],"有什么别的外国人。":[593136,13104],"哈哈哈哈哈……":[606240,11232],"告诉我":[617472,11232],"我想买点菜。":[628704,11232],"我不认识你。":[639936,11232],"哈哈哈哈哈。我在老远觉着是。":[651168,22752],"这么越往这走越感觉像。":[673920,16992],"我看俺妈这样":[690912,11664],"戴眼镜挺像的。":[702576,12528],"是不是？":[715104,11232],"这脸型就是太白了。":[726336,14400],"对。":[740736,11232],"俏白俏白的！":[751968,11232],"挑战一个星期，只能嗦粉。":[763200,18720],"因为定居广西，就得嗦粉。":[781920,18432],"哦，对了，包括那种粉。":[800352,18288],"我还没有掌握嗦粉的精髓。":[818640,16272],"我加油尝尝各种各样的粉。":[834912,17424],"第一天，卷筒粉。":[852336,14544],"很有意思的特色粉。":[866880,13680],"一天吃三顿可以吧？":[880560,13824],"反正你不见腻，你就可以吃三顿的。":[894384,21456],"早午晚饭都可以吃，粉店他都不会关门的。":[915840,24480],"我要了一个玉米肉的，一个豆角肉的。":[940320,22032],"这个东西算嗦吗？":[962352,12528],"第一天就挑战嗦那么粗的。":[974880,16416],"我嗦了吗？":[991296,11232],"嗦粉失败。":[1002528,11232],"嗦了一点啊！":[1013760,11232],"很好吃。":[1024992,11232],"第二天，生榨粉。":[1036224,14400],"我这是第一次吃，听说特别酸。":[1050624,21168],"酸的窝，你吃过吗？":[1071792,14112],"酸的？？":[1085904,11232],"本身就是酸的。":[1097136,11664],"就是那个味道，那种发酵的味道。":[1108800,21600],"嗯，这个不错啊。":[1130400,12960],"有一点酸的，但是我特别能接受。":[1143360,21168],"第三天了，我们继续好好嗦。":[1164528,18864],"哇，好辣！这是微辣吗？":[1183392,21456],"老友其实我都搞不清楚，它里面都有什么样的东西。":[1204848,28512],"但是我吃得少的原因，就是因为我老婆总是吓我。":[1233360,31824],"酸笋在你最讨厌的排行榜排第几啊？":[1265184,23472],"第一。":[1288656,11232],"吃完了。没有生榨粉好吃，但是还可以。":[1299888,28944],"听说第一口怀疑人生，第二口有点意思，然后第三口就是完了，上瘾了。":[1328832,41472],"但是我才不信，自己体验一下再说。":[1370304,22320],"这个是不是不加酸笋就会被嫌弃？":[1392624,21312],"我不怕，因为比利时人法国人也吃螺，甚至吃蜗牛。":[1413936,31536],"一点都不臭啊！我是不是感冒了？":[1445472,22896],"怎么一点都不臭啊？我听说很臭的。":[1468368,24336],"臭什么？？":[1492704,11232],"你觉得好吃吗？":[1503936,11664],"好吃啊。":[1515600,11232],"老友粉比这个可怕。":[1526832,14400],"螺蛳粉的味道我能给8.5/10。":[1541232,22032],"但是，有一说一啊，我刚才上厕所了。":[1563264,23904],"可能这就是传说中的螺蛳粉味。":[1587168,19584],"第五天我们继续吃。":[1606752,14976],"正好今天可以吃带汤的，因为这几天胃要休息一下。":[1621728,30384],"广西人喝汤是不需要勺子的。":[1652112,19296],"第六天我们吃了玉林牛巴粉。":[1671408,18864],"我无论是嗦粉还是吃面，越宽我就越喜欢。":[1690272,26208],"唯一的缺点就是这个牛巴，嗦两分钟，剔两个小时牙。":[1716480,33408],"第七天吃了炒粉虫，拍个照给我妈妈，吓她一下。":[1749888,29952],"这几天我真的感觉我可以继续吃米粉，因为根本就吃不腻。":[1779840,34128],"都还没吃砂锅粉、烧鸭粉、肠粉、桂林米粉、杀猪粉，还有很多很多粉。":[1813968,45792],"下周再见！":[1859760,11232],"关注我！":[1870992,11232],"嗦粉":[1882224,11232],"定居":[1893456,11232],"精髓":[1904688,11232],"各种各样":[1915920,11232],"特色":[1927152,11232],"腻":[1938384,11232],"发酵":[1949616,11232],"微辣":[1960848,11232],"讨厌":[1972080,11232],"排行榜":[1983312,11232],"怀疑人生":[1994544,11232],"上瘾":[2005776,11232],"嫌弃":[2017008,11232],"甚至":[2028240,11232],"臭":[2039472,11232],"有一说一":[2050704,11232],"缺点":[2061936,11232],"吓":[2073168,11232],"我牙齿都快掉了，它甜到这个程度。":[2084400,21888],"没有比这个更好吃的。":[2106288,14256],"世界上最好吃的东西就是这些。":[2120544,21312],"今天给你们去德国的超市花一百块钱，看一下能买什么呢？":[2141856,33696],"呃，100块钱要先汇到欧元，不然的话这个他不给我们东西。":[2175552,35712],"所以14欧。":[2211264,11376],"这边有德国的蛋糕，非常典型的德国的蛋糕。":[2222640,26784],"但是这个太贵了，一个是在差不多4-5欧左右。":[2249424,29520],"不行，这个太不行。":[2278944,15120],"这个是我家乡的一个特色，只有在这边有啊。":[2294064,25488],"能猜得出来这个是什么呢？我们一会看得到啊。":[2319552,29232],"1.99欧。":[2348784,11232],"德国人最爱的是他们面包上面的黄油，所以黄油不能缺。":[2360016,35280],"这一排全都是黄油。哦～还有猪油！":[2395296,24336],"有一个德国的fleischsalat，肉沙拉这个我从小爱吃。":[2419632,32256],"你们肯定没有吃过。":[2451888,13248],"这边有各种样的芝士，但这个我们就不买，太贵了。":[2465136,30816],"不然的话我们就超标了。":[2495952,16272],"我们在德国是一个爱吃酸奶的一个大国。":[2512224,24048],"一杯一杯的酸奶有各种各样的口味。":[2536272,22608],"德国是巧克力天堂，所以这边所有的巧克力又大又便宜。":[2558880,34416],"你们看，2欧这么大的strawberry cheesecake。":[2593296,25344],"OK呢，我们现在到家了。":[2618640,17568],"然后我们花了11点多一丢丢欧，换成人民币的话86人民币。":[2636208,39744],"那我看第一个才两欧，跟我的小手臂一样大。":[2675952,24624],"你拆开了之后，它里面长这样：饼干、巧克力、草莓酱。":[2700576,35280],"但这个会容易腻，我的牙齿都快掉了，它甜到这个程度。":[2735856,32400],"第二个是我从小特别喜欢的……Maxiking！":[2768256,24624],"它跟图片一模一样。":[2792880,13680],"这个要放到冰箱，因为外面那个巧克力和饼干碎，它是冻起来的。":[2806560,37440],"对我来说童年回忆，没有比这个更好吃的。":[2844000,24480],"第三个，翻译到中文我应该会叫它果冻dongdongduangduang的那种东西。":[2868480,40176],"但是没有水果的那个味道。":[2908656,16416],"香草酱流上去，然后就这样duangduangduang……":[2925072,25488],"它们俩是一个完美的配合。":[2950560,17136],"另外一个是这个：klobmasse，土豆棉签球。":[2967696,27072],"你拿里面的泥把它揉成一个球，这个球像汤圆一样放到白开水。":[2994768,37296],"然后一旦它从地板……从锅底piu～飘在上面的话，你知道它好了。":[3032064,39168],"现在轮到非常典型的一个德国的东西：apfel grieben schmalz。":[3071232,34416],"平时会怎么吃呢？拿这个猪油直接涂在面包上，然后就可以吃。":[3105648,39600],"但是呢我会吃得更好一点：我拿我们的血肠，然后直接放上去啊。":[3145248,37152],"你现在肯定在问为什么它叫血肠，因为它是猪的血做出来。":[3182400,34272],"那个油在你整个嘴巴里面，特别好吃。":[3216672,24480],"下一个是fleischsalat，我们试一下啊，这个直接放到面包上。":[3241152,35136],"德国有什么东西不能放在面包上吗？不，everything is放在面包上。":[3276288,42336],"啊，巨咸。":[3318624,11664],"Last but not least, the milchreis，牛奶做出来的米布丁。":[3330288,31824],"牛奶里面煮开的大米，然后它是一个甜品。":[3362112,25632],"世界上最好吃的东西就是这些，浓郁的樱桃的口味。":[3387744,31536],"OK，我们今天花了100人民币，在超市里面买了我觉得最奇葩的或者最典型的德国的东西。":[3419280,52560],"如果你们很喜欢的话记得评论。":[3471840,19440],"OK溜了，mua，拜拜！":[3491280,17856],"超市":[3509136,11232],"欧元":[3520368,11232],"典型":[3531600,11232],"家乡":[3542832,11232],"黄油":[3554064,11232],"芝士":[3565296,11232],"超标":[3576528,11232],"酸奶":[3587760,11232],"口味":[3598992,11232],"天堂":[3610224,11232],"便宜":[3621456,11232],"童年":[3632688,11232],"回忆":[3643920,11232],"配合":[3655152,11232],"血肠":[3666384,11232],"咸":[3677616,11232],"甜品":[3688848,11232],"奇葩":[3700080,11232],"一周":[3711312,11232],"受得了":[3722544,11232],"逛":[3733776,11232],"物价":[3745008,11232],"离谱":[3756240,11232],"老铁":[3767472,11232],"味道":[3778704,11232],"舒适":[3789936,11232],"带派":[3801168,11232],"轻易":[3812400,11232],"打麻将":[3823632,11232],"赢":[3834864,11232],"卡片机":[3846096,11232],"城市":[3857328,11232],"出片":[3868560,11232],"拍照":[3879792,11232],"荷兰人":[3891024,11232],"金额":[3902256,11232],"零食":[3913488,11232],"火锅":[3924720,11232],"开发":[3935952,11232],"能吃":[3947184,11232],"皮蛋":[3958416,11232],"豆腐":[3969648,11232],"成都":[3980880,11232],"腐乳":[3992112,11232],"菜市场":[4003344,11232],"第三次":[4014576,11232],"螺蛳粉":[4025808,11232],"辣":[4037040,11232],"模糊":[4048272,11232],"国外":[4059504,11232],"太……了":[4070736,11232],"包子":[4081968,11232],"一口气":[4093200,11232],"帅哥":[4104432,11232],"女巫":[4115664,11232],"毒药":[4126896,11232],"开车":[4138128,11232],"紧张":[4149360,11232],"上海":[4160592,11232],"意大利人":[4171824,11232],"回家":[4183056,11232],"想家":[4194288,11232],"缓解":[4205520,11232],"经痛":[4216752,11232],"千奇百怪":[4227984,11664],"那么":[4239648,11232],"方法":[4250880,11232],"一周只嗦粉，外国人受得了吗？":[4262112,21024],"用100人民币逛德国超市，物价便宜到离谱？":[4283136,29664],"老铁们，这大油边味道舒适挺带派，但是别轻易挑战呐！":[4312800,34416],"老外第一次打麻将！竟然还赢啦！":[4347216,23616],"卡片机挑战 你的城市出片吗？":[4370832,20880],"荷兰人《随机金额吃零食》挑战！":[4391712,21600],"老外对中国火锅的开发不足1%…这都能吃?!":[4413312,31536],"老外挑战皮蛋豆腐":[4444848,15408],"老外挑战成都腐乳":[4460256,15264],"外国人第三次挑战螺狮粉~辣到模糊？":[4475520,23472],"在国外太想吃包子了，一口气做50个":[4498992,25200],"俩外国帅哥挑战女巫的毒药":[4524192,20592],"挑战第一次在中国开车！":[4544784,16992],"上海把意大利人带回家了？！":[4561776,17712],"缓解经痛都那么千奇百怪吗？":[4579488,19584]},"m":{"我是在中国待了17年的":[4599072,16128],"老内铁蛋。":[4615200,11232],"说话跟本地大爷大妈似的。":[4626432,17136],"不看我这一头黄毛":[4643568,12960],"根本听不出来我是个老外":[4656528,16416],"行，今天我就把这黄毛整黑。":[4672944,17856],"看看你们到底骗没骗我。":[4690800,16272],"小助手上线。":[4707072,11232],"我等了十七年这事。":[4718304,13104],"你等了十七年":[4731408,11232],"我等这一刻也等好久了！":[4742640,15552],"真凉。":[4758192,11232],"扎头皮。":[4769424,11232],"不一样了哈。":[4780656,11232],"是不是":[4791888,11232],"还是黑色比较有立体感？":[4803120,15696],"是的。":[4818816,11232],"辛苦了老婆。":[4830048,11232],"好认真工作。":[4841280,11232],"我的钱都在你那。":[4852512,11952],"你也有点零花。":[4864464,11232],"你看":[4875696,11232],"文化上也是":[4886928,11232],"妻管严呐！":[4898160,11232],"挺好的。":[4909392,11232],"还没完事儿呢。":[4920624,11232],"办事办全套。":[4931856,11232],"往前看别跑。":[4943088,11520],"眼皮咬合力堪比鳄鱼":[4954608,15984],"你别使劲闭":[4970592,11232],"我越给你扒你越……":[4981824,11376],"睁睁睁往下看。":[4993200,11664],"天哪。":[5004864,11232],"这不可能。":[5016096,11232],"觉得你这把要成功了，":[5027328,13824],"别闭别闭":[5041152,11232],"wow good job！":[5052384,11232],"咱看看两只眼睛的区别。":[5063616,16416],"哇～":[5080032,11232],"孩子们来了。":[5091264,11232],"谁？":[5102496,11232],"谁说你俩好看？":[5113728,11232],"不像。":[5124960,11232],"更像美国人。":[5136192,11232],"我本来在后面没看到脸，":[5147424,15120],"还寻思什么":[5162544,11232],"有什么别的外国人。":[5173776,12096],"哈哈哈哈哈……":[5185872,11232],"告诉我":[5197104,11232],"我想买点菜。":[5208336,11232],"我不认识你。":[5219568,11232],"哈哈哈哈哈。我在老远觉着是。":[5230800,20880],"这么越往这走越感觉像。":[5251680,17280],"我看俺妈这样":[5268960,11376],"戴眼镜挺像的。":[5280336,11808],"是不是？":[5292144,11232],"这脸型就是太白了。":[5303376,14112],"对。":[5317488,11232],"俏白俏白的！":[5328720,11232],"挑战一个星期，只能嗦粉。":[5339952,17712],"因为定居广西，就得嗦粉。":[5357664,17136],"哦，对了，包括那种粉。":[5374800,17136],"我还没有掌握嗦粉的精髓。":[5391936,16128],"我加油尝尝各种各样的粉。":[5408064,16992],"第一天，卷筒粉。":[5425056,12960],"很有意思的特色粉。":[5438016,12960],"一天吃三顿可以吧？":[5450976,12960],"反正你不见腻，你就可以吃三顿的。":[5463936,19008],"早午晚饭都可以吃，粉店他都不会关门的。":[5482944,23760],"我要了一个玉米肉的，一个豆角肉的。":[5506704,19584],"这个东西算嗦吗？":[5526288,12960],"第一天就挑战嗦那么粗的。":[5539248,16416],"我嗦了吗？":[5555664,11232],"嗦粉失败。":[5566896,11232],"嗦了一点啊！":[5578128,9360],"很好吃。":[5587488,11232],"第二天，生榨粉。":[5598720,12960],"我这是第一次吃，听说特别酸。":[5611680,18720],"酸的窝，你吃过吗？":[5630400,13536],"酸的？？":[5643936,11232],"本身就是酸的。":[5655168,11376],"就是那个味道，那种发酵的味道。":[5666544,18864],"嗯，这个不错啊。":[5685408,11376],"有一点酸的，但是我特别能接受。":[5696784,18576],"第三天了，我们继续好好嗦。":[5715360,16704],"哇，好辣！这是微辣吗？":[5732064,19584],"老友其实我都搞不清楚，它里面都有什么样的东西。":[5751648,25920],"但是我吃得少的原因，就是因为我老婆总是吓我。":[5777568,28512],"酸笋在你最讨厌的排行榜排第几啊？":[5806080,22032],"第一。":[5828112,11232],"吃完了。没有生榨粉好吃，但是还可以。":[5839344,25776],"听说第一口怀疑人生，第二口有点意思，然后第三口就是完了，上瘾了。":[5865120,38304],"但是我才不信，自己体验一下再说。":[5903424,21168],"这个是不是不加酸笋就会被嫌弃？":[5924592,20592],"我不怕，因为比利时人法国人也吃螺，甚至吃蜗牛。":[5945184,27792],"一点都不臭啊！我是不是感冒了？":[5972976,21744],"怎么一点都不臭啊？我听说很臭的。":[5994720,22752],"臭什么？？":[6017472,11232],"你觉得好吃吗？":[6028704,11232],"好吃啊。":[6039936,11232],"老友粉比这个可怕。":[6051168,13104],"螺蛳粉的味道我能给8.5/10。":[6064272,19728],"但是，有一说一啊，我刚才上厕所了。":[6084000,21888],"可能这就是传说中的螺蛳粉味。":[6105888,19008],"第五天我们继续吃。":[6124896,13536],"正好今天可以吃带汤的，因为这几天胃要休息一下。":[6138432,27072],"广西人喝汤是不需要勺子的。":[6165504,17136],"第六天我们吃了玉林牛巴粉。":[6182640,17712],"我无论是嗦粉还是吃面，越宽我就越喜欢。":[6200352,25056],"唯一的缺点就是这个牛巴，嗦两分钟，剔两个小时牙。":[6225408,30096],"第七天吃了炒粉虫，拍个照给我妈妈，吓她一下。":[6255504,26784],"这几天我真的感觉我可以继续吃米粉，因为根本就吃不腻。":[6282288,32400],"都还没吃砂锅粉、烧鸭粉、肠粉、桂林米粉、杀猪粉，还有很多很多粉。":[6314688,42768],"下周再见！":[6357456,11232],"关注我！":[6368688,11232],"嗦粉":[6379920,11232],"定居":[6391152,11232],"精髓":[6402384,11232],"各种各样":[6413616,11232],"特色":[6424848,11232],"腻":[6436080,11232],"发酵":[6447312,11232],"微辣":[6458544,11232],"讨厌":[6469776,11232],"排行榜":[6481008,11232],"怀疑人生":[6492240,11232],"上瘾":[6503472,11232],"嫌弃":[6514704,11232],"甚至":[6525936,11232],"臭":[6537168,11232],"有一说一":[6548400,11232],"缺点":[6559632,11232],"吓":[6570864,11232],"我牙齿都快掉了，它甜到这个程度。":[6582096,21024],"没有比这个更好吃的。":[6603120,13104],"世界上最好吃的东西就是这些。":[6616224,19008],"今天给你们去德国的超市花一百块钱，看一下能买什么呢？":[6635232,30672],"呃，100块钱要先汇到欧元，不然的话这个他不给我们东西。":[6665904,32832],"所以14欧。":[6698736,11232],"这边有德国的蛋糕，非常典型的德国的蛋糕。":[6709968,26208],"但是这个太贵了，一个是在差不多4-5欧左右。":[6736176,27216],"不行，这个太不行。":[6763392,13248],"这个是我家乡的一个特色，只有在这边有啊。":[6776640,22896],"能猜得出来这个是什么呢？我们一会看得到啊。":[6799536,28512],"1.99欧。":[6828048,11232],"德国人最爱的是他们面包上面的黄油，所以黄油不能缺。":[6839280,33552],"这一排全都是黄油。哦～还有猪油！":[6872832,23616],"有一个德国的fleischsalat，肉沙拉这个我从小爱吃。":[6896448,29520],"你们肯定没有吃过。":[6925968,12384],"这边有各种样的芝士，但这个我们就不买，太贵了。":[6938352,28656],"不然的话我们就超标了。":[6967008,15264],"我们在德国是一个爱吃酸奶的一个大国。":[6982272,23904],"一杯一杯的酸奶有各种各样的口味。":[7006176,22176],"德国是巧克力天堂，所以这边所有的巧克力又大又便宜。":[7028352,30960],"你们看，2欧这么大的strawberry cheesecake。":[7059312,24048],"OK呢，我们现在到家了。":[7083360,15984],"然后我们花了11点多一丢丢欧，换成人民币的话86人民币。":[7099344,35280],"那我看第一个才两欧，跟我的小手臂一样大。":[7134624,23760],"你拆开了之后，它里面长这样：饼干、巧克力、草莓酱。":[7158384,31536],"但这个会容易腻，我的牙齿都快掉了，它甜到这个程度。":[7189920,29808],"第二个是我从小特别喜欢的……Maxiking！":[7219728,22608],"它跟图片一模一样。":[7242336,13968],"这个要放到冰箱，因为外面那个巧克力和饼干碎，它是冻起来的。":[7256304,33552],"对我来说童年回忆，没有比这个更好吃的。":[7289856,22608],"第三个，翻译到中文我应该会叫它果冻dongdongduangduang的那种东西。":[7312464,38304],"但是没有水果的那个味道。":[7350768,15264],"香草酱流上去，然后就这样duangduangduang……":[7366032,23760],"它们俩是一个完美的配合。":[7389792,16992],"另外一个是这个：klobmasse，土豆棉签球。":[7406784,24624],"你拿里面的泥把它揉成一个球，这个球像汤圆一样放到白开水。":[7431408,33984],"然后一旦它从地板……从锅底piu～飘在上面的话，你知道它好了。":[7465392,35856],"现在轮到非常典型的一个德国的东西：apfel grieben schmalz。":[7501248,31968],"平时会怎么吃呢？拿这个猪油直接涂在面包上，然后就可以吃。":[7533216,37584],"但是呢我会吃得更好一点：我拿我们的血肠，然后直接放上去啊。":[7570800,34272],"你现在肯定在问为什么它叫血肠，因为它是猪的血做出来。":[7605072,31968],"那个油在你整个嘴巴里面，特别好吃。":[7637040,21888],"下一个是fleischsalat，我们试一下啊，这个直接放到面包上。":[7658928,32544],"德国有什么东西不能放在面包上吗？不，everything is放在面包上。":[7691472,37296],"啊，巨咸。":[7728768,11232],"Last but not least, the milchreis，牛奶做出来的米布丁。":[7740000,29376],"牛奶里面煮开的大米，然后它是一个甜品。":[7769376,23904],"世界上最好吃的东西就是这些，浓郁的樱桃的口味。":[7793280,28368],"OK，我们今天花了100人民币，在超市里面买了我觉得最奇葩的或者最典型的德国的东西。":[7821648,47664],"如果你们很喜欢的话记得评论。":[7869312,17424],"OK溜了，mua，拜拜！":[7886736,17712],"超市":[7904448,11232],"欧元":[7915680,11232],"典型":[7926912,11232],"家乡":[7938144,11232],"黄油":[7949376,11232],"芝士":[7960608,11232],"超标":[7971840,11232],"酸奶":[7983072,11232],"口味":[7994304,11232],"天堂":[8005536,11232],"便宜":[8016768,11232],"童年":[8028000,11232],"回忆":[8039232,11232],"配合":[8050464,11232],"血肠":[8061696,11232],"咸":[8072928,11232],"甜品":[8084160,11232],"奇葩":[8095392,11232],"一周":[8106624,11232],"受得了":[8117856,11232],"逛":[8129088,11232],"物价":[8140320,11232],"离谱":[8151552,11232],"老铁":[8162784,11232],"味道":[8174016,11232],"舒适":[8185248,11232],"带派":[8196480,11232],"轻易":[8207712,11232],"打麻将":[8218944,11232],"赢":[8230176,11232],"卡片机":[8241408,11232],"城市":[8252640,11232],"出片":[8263872,11232],"拍照":[8275104,11232],"荷兰人":[8286336,11232],"金额":[8297568,11232],"零食":[8308800,11232],"火锅":[8320032,11232],"开发":[8331264,8208],"能吃":[8339472,11232],"皮蛋":[8350704,11232],"豆腐":[8361936,11232],"成都":[8373168,11232],"腐乳":[8384400,11232],"菜市场":[8395632,11232],"第三次":[8406864,11232],"螺蛳粉":[8418096,11232],"辣":[8429328,11232],"模糊":[8440560,11232],"国外":[8451792,11232],"太……了":[8463024,11232],"包子":[8474256,11232],"一口气":[8485488,11232],"帅哥":[8496720,11232],"女巫":[8507952,11232],"毒药":[8519184,11232],"开车":[8530416,11232],"紧张":[8541648,11232],"上海":[8552880,11232],"意大利人":[8564112,11232],"回家":[8575344,11232],"想家":[8586576,11232],"缓解":[8597808,11232],"经痛":[8609040,11232],"千奇百怪":[8620272,11232],"那么":[8631504,7920],"方法":[8639424,11232],"一周只嗦粉，外国人受得了吗？":[8650656,18864],"用100人民币逛德国超市，物价便宜到离谱？":[8669520,26928],"老铁们，这大油边味道舒适挺带派，但是别轻易挑战呐！":[8696448,31968],"老外第一次打麻将！竟然还赢啦！":[8728416,21744],"卡片机挑战 你的城市出片吗？":[8750160,19584],"荷兰人《随机金额吃零食》挑战！":[8769744,18720],"老外对中国火锅的开发不足1%…这都能吃?!":[8788464,28224],"老外挑战皮蛋豆腐":[8816688,14400],"老外挑战成都腐乳":[8831088,14400],"外国人第三次挑战螺狮粉~辣到模糊？":[8845488,22896],"在国外太想吃包子了，一口气做50个":[8868384,24480],"俩外国帅哥挑战女巫的毒药":[8892864,19728],"挑战第一次在中国开车！":[8912592,15840],"上海把意大利人带回家了？！":[8928432,16560],"缓解经痛都那么千奇百怪吗？":[8944992,18144]},"file":"audio-x-d3840ee4.bin"},"audio":{"f":{"黑头发":"audio/f_e859644dcd.mp3","有点像":"audio/f_de343d5a3b.mp3","为啥染了黑头发显得更年轻了呢":"audio/f_b0ef488503.mp3","铁蛋还是黑头发显得你高级，有点像费翔":"audio/f_010ac70950.mp3"},"m":{"黑头发":"audio/m_e859644dcd.mp3","为啥染了黑头发显得更年轻了呢":"audio/m_b0ef488503.mp3","有点像":"audio/m_de343d5a3b.mp3","铁蛋还是黑头发显得你高级，有点像费翔":"audio/m_010ac70950.mp3"}},"padlet":"https://padlet.com/jiahangwuphd/anecdote-genre-posts-s0243s6kxpr9vb0k1o5a","submitUrl":"","classBest":null};
+ WEEKLY=library.weekly;VIDEOS=library.videos;CHALLENGES=library.challenges;
+ if(library.audio)EXTRA_AUD=library.audio;if(library.audioPack)EXTRA_PACK=library.audioPack;
+ if(library.padlet)PADLET_URL=library.padlet;
+ if(library.submitUrl!=null)CONFIG.submitUrl=library.submitUrl;if(library.classBest!==undefined)CONFIG.classBest=library.classBest;
+ syncVideos();
+}
 if(TEACHER){unlock(0);unlock(1);unlock(2);unlock(3);document.getElementById('teacher-panel').style.display='block';}
 document.getElementById('comment-input').addEventListener('input',function(){S.comment=this.value;save();});
 window.addEventListener('resize',function(){if(document.getElementById('s-staging').classList.contains('on'))drawLines();});
@@ -4061,3 +8088,9 @@ MO_G.observe(document.querySelector('.g'),{childList:true,subtree:true});
 setLookup(lookupOn);setShowEn(showEn);updateVoiceButtons();updateTabbar((document.querySelector('.screen.on')||{}).id);enMark(document.body);new MutationObserver(enMarkSoon).observe(document.body,{childList:true,subtree:true});maybeTour('s-home');
 homeStartLabel();setTimeout(function(){var active=document.querySelector('.screen.on');if(active&&active.id==='s-home'&&document.getElementById('guide-bubble').hidden)guideScreen('s-home');},600);olWake();olGuideScarf();setTimeout(olPeek,800);
 setInterval(function(){if(document.hidden||!FX_OK)return;var r=Math.random();var c=document.querySelector('.screen.on .hb-dog');if(c&&r<.5)ollieAct(c,r<.2?'nod':r<.35?'look':'tilt',1800);else if(r>.75)ollie(r>.9?'tilt':'nod');},7000);
+
+if(/[?&]listen=1(?:&|$)/.test(location.search)){
+  window.addEventListener('DOMContentLoaded',function(){
+    goScript();
+  },{once:true});
+}

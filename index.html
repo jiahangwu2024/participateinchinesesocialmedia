@@ -7,7 +7,7 @@
 
 <title>Navigate Chinese Social Media / 玩转中国社媒</title>
 <link rel="manifest" href="manifest.json"/>
-<meta name="theme-color" content="#F6EFE9"/>
+<meta name="theme-color" content="#FAF7F2"/>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -45,6 +45,7 @@
 <body>
 <div class="g">
   <div class="topbar on-hub on-home">
+    <button type="button" id="rw-brand" class="rw" onclick="goHome()" aria-label="玩转中国社媒 · Home"><img src="img/fd6fdae590.webp" alt=""><span>玩转中国社媒</span></button>
     <button class="tbar-btn no-print back-btn" id="home-btn" onclick="homeBtnClick()" style="visibility:hidden" aria-label="返回 Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg><span class="hb-lbl">返回</span></button>
     <div class="lvbadge" id="lvbadge">理解 Understand</div>
     <div class="fans" id="fanbox" title="粉丝 Followers" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"></path></svg><span id="fancount">0</span><span class="fans-lbl">粉丝</span></div>
@@ -57,49 +58,54 @@
 
   <!-- HUB -->
   <div class="screen on" id="s-home">
-    <div class="home-hero">
-      <div class="app-icon logo" aria-hidden="true"><img src="img/fd6fdae590.webp" alt="" style="width:100%;height:100%;display:block"></div>
-      <div class="hh-t">玩转中国社媒</div>
-      <div class="hh-s">Navigate Chinese Social Media</div>
+    <div class="rw rw-home">
+      <section class="rw-welcome">
+        <div><span class="rw-kicker" lang="en">Navigate Chinese Social Media</span>
+          <h1>从看懂，到<span>参与。</span></h1>
+          <div class="rw-sub" lang="en">Go beyond watching. Join the conversation.</div>
+          <div id="rw-action"></div>
+        </div>
+        <button id="rw-ollie" type="button" title="和奥莉聊聊 · Chat with Ollie" aria-label="和奥莉聊天 · Chat with Ollie" onclick="document.getElementById('coach-launch').click()"><img src="dog-variants/dog-04.webp" alt="奥莉"><span>和奥莉聊聊</span></button>
+      </section>
+      <section>
+        <div class="rw-head"><h2>挑战类视频 <small>Unit 1</small></h2><button type="button" onclick="goChallengeVideos()">课程目录 <span>›</span></button></div>
+        <div id="rw-courses" class="rw-grid"></div>
+      </section>
+      <div id="rw-project"></div>
+      <div class="rw-links" id="rw-shortcuts"></div>
     </div>
-    <div class="home-card">
-      <div class="hc-k">这是什么？ <span class="en-auto">What is this?</span></div>
-      <div class="hc-p">用中文看懂、用好小红书。每个单元通过多条真实的帖子，学一种帖子类型。<span class="en-auto">Learn to read and use Xiaohongshu (RED) in Chinese. Each unit uses several real posts to teach one post type.</span></div>
-      <div class="hc-who">👥 适合：中高级中文学习者（三年级以上） <span class="en-auto">For intermediate–advanced learners (Year 3+)</span></div>
-    </div>
-    <div class="home-card">
-      <div class="hc-k">学完以后，你能 <span class="en-auto">By the end, you can</span></div>
-      <div class="goal"><span class="gi" style="background:#F5EDE6;color:#395C61">1</span><div><b>理解</b> 小红书上的视频、字幕和评论<span class="en-auto">Understand Xiaohongshu videos, captions and comments</span></div></div>
-      <div class="goal"><span class="gi" style="background:#F8ECE1;color:#8B5221">2</span><div><b>发帖</b> 用合适的结构发一条自己的视频笔记<span class="en-auto">Post your own video note with the right structure</span></div></div>
-      <div class="goal"><span class="gi" style="background:#E5EEE2;color:#436139">3</span><div><b>评论</b> 像网友一样得体地评论、回复<span class="en-auto">Comment and reply appropriately, like a real user</span></div></div>
-    </div>
-    <button type="button" class="pbtn home-start" id="home-start" onclick="homeStart()">开始学习 Start learning →</button>
+    <details class="rw-about"><summary>课程介绍与设置 <span>About this course</span></summary>
+      <p>通过小红书的真实帖子，学习博主如何讲故事，网友如何接话。适合中高级中文学习者。</p>
+      <p lang="en">Explore real Xiaohongshu videos, write a post, and respond to classmates. For intermediate and advanced learners of Chinese.</p>
     <div class="hub-actions no-print" id="hub-actions">
       <button class="sbtn" onclick="helpTour()">使用说明 How it works</button>
       <div class="voice-pick" role="radiogroup" aria-label="发音 Voice"><span class="vp-lbl">发音 <i class="en-auto">Voice</i></span><button type="button" role="radio" class="voice-opt" data-v="f" onclick="setVoice('f')">AI 女声 <i class="en-auto">Female</i></button><button type="button" role="radio" class="voice-opt" data-v="m" onclick="setVoice('m')">AI 男声 <i class="en-auto">Male</i></button></div>
       <button class="sbtn" id="install-btn" onclick="installApp()" hidden>安装到手机 Install app</button>
       <button class="sbtn" onclick="document.getElementById('coach-launch').click()">和奥莉聊天 Chat with Ollie</button>
     </div>
-    <div class="audio-credit">单词和例句发音为合成语音：女声 Microsoft 晓晓 Xiaoxiao，男声 Microsoft 云扬 Yunyang。查词词典：CC-CEDICT（CC BY-SA 4.0）；词频：jieba（MIT）。</div>
+    <div class="audio-credit">单词和例句发音为合成语音：女声 Microsoft 晓晓 Xiaoxiao，男声 Microsoft 云扬 Yunyang。查词词典：CC-CEDICT（CC BY-SA 4.0）；词频：jieba（MIT）。</div></details>
     </div>
 
+  <section class="screen rw" id="s-discover">
+    <div class="rw-head"><h1>发现 <small>Discover</small></h1></div>
+    <div id="rw-discovery"></div>
+  </section>
   <!-- UNITS -->
   <div class="screen" id="s-units">
     <div class="units-hero">学习单元 <span class="en-auto">Units</span></div>
-    <div class="units-sub">每个体裁单元分四课：语言基础 → 理解 → 发帖 → 评论。<span class="en-auto">Each genre unit has four lessons: language basics, understand, post, and comment.</span></div>
+    <div class="units-sub">跟着视频学表达、看懂内容、读评论，再完成发帖与互动项目。<span class="en-auto">Explore language, interpret videos and read comments. Then create your own post and respond to classmates.</span></div>
     <div id="home-units"></div>
     <div class="home-tbc">未完待续…… 更多单元正在制作中 <span class="en-auto">To be continued — more units are on the way</span></div>
   </div>
 
   <!-- UNIT PATH -->
   <div class="screen" id="s-hub">
-    <div class="pg-hd"><div class="pg-tt"><small>第 1 单元 · 挑战类视频 <span class="pg-en">Unit 1 · Challenge videos</span></small><b>学习 <i>Learn</i></b></div></div>
-    <div class="hb-course" id="hb-course"></div>
-    <div class="hb-unit"><span class="hb-progress-label">本单元任务进度</span><div class="hb-bar" role="progressbar" aria-label="本单元任务进度"><i id="unit-bar-fill"></i></div><button type="button" onclick="goUnits()">体裁单元 <span>Genre units</span> ›</button></div>
+    <div class="rw" id="hb-course"></div>
+    <div class="hb-unit"><span class="hb-progress-label">本单元任务进度</span><div class="hb-bar" role="progressbar" aria-label="本单元任务进度"><i id="unit-bar-fill"></i></div><button type="button" onclick="goChallengeVideos()">课程目录 <span>Videos</span> ›</button></div>
     <div id="path-feedback" class="path-feedback" hidden aria-live="polite"></div>
-    <div id="hb-cont"></div>
-    <div id="tw-box"></div>
-    <div class="pg-h">课程 <span>Lessons</span></div>
+    <div id="hb-cont" class="rw"></div>
+    <div id="tw-box" class="rw"></div>
+    <div class="pg-h" id="rw-task-heading">课程 <span>Lessons</span></div>
     <div class="path" id="hub-cards"></div>
     <div id="units-sheet" class="units-sheet" hidden onclick="if(event.target===this)openUnits(false)">
       <div class="units-box" role="dialog" aria-label="全部单元 All units">
@@ -108,21 +114,21 @@
         <div class="units-row cur"><b>第 1 单元</b><span>挑战类视频</span><i>正在学</i></div>
         <div class="units-row"><b>第 2 单元</b><span>Genre 2</span><i>即将推出</i></div>
         <div class="units-row"><b>第 3 单元</b><span>Genre 3</span><i>即将推出</i></div>
-        <div class="units-note">每个单元学一种小红书常见的帖子，都按“理解 → 发帖 → 评论”的顺序来学。<span class="en-auto">Each unit teaches one common type of Xiaohongshu post, in the order: understand, post, comment.</span></div>
+        <div class="units-note">每个单元学一种小红书帖子。先学习视频，再参与发帖和互动。<span class="en-auto">Explore a post type through videos, then create a post and join the conversation.</span></div>
       </div>
     </div>
     <div class="teacher-panel no-print" id="teacher-panel" style="display:none">
       <div class="sec-title" style="color:#395C61">教师模式 · 直接跳转 Teacher mode · jump to any task</div>
       <div class="sec-sub" style="margin-bottom:0" data-en="All levels are unlocked. Jump to any part for a classroom demo.">所有关卡已解锁，可以跳到任意环节做课堂演示。</div>
-      <div class="jump-grid">
+      <button type="button" class="pbtn" onclick="Projector.open()">课堂投影 · Present</button><div class="jump-grid">
         <button class="jump-btn" onclick="tJump('l1')">视频导入</button>
         <button class="jump-btn" onclick="tJump('quiz')">任务一 理解题</button>
         <button class="jump-btn" onclick="tJump('staging')">任务二 视频结构</button>
         <button class="jump-btn" onclick="tJump('dm0')">弹幕 第1轮 语言</button>
         <button class="jump-btn" onclick="tJump('dm1')">弹幕 第2轮 外貌</button>
         <button class="jump-btn" onclick="tJump('dm2')">弹幕 第3轮 家庭</button>
-        <button class="jump-btn" onclick="tJump('postintro')">L2 认识视频笔记</button>
-        <button class="jump-btn" onclick="tJump('post')">L2 视频笔记</button>
+        <button class="jump-btn" onclick="tJump('postintro')">单元 · 认识视频笔记</button>
+        <button class="jump-btn" onclick="tJump('post')">单元 · 视频笔记</button>
         <button class="jump-btn" onclick="tJump('likes')">点赞原因</button>
         <button class="jump-btn" onclick="tJump('write')">写评论</button>
         <button class="jump-btn" onclick="tJump('reply')">评论区与回复</button>
@@ -184,6 +190,7 @@
     <div class="card"><div class="sec-title">发一条你自己的小红书视频笔记</div>
       <div class="sec-sub" data-en="Do a small challenge of your own (for example, only speak Chinese for a day), film it as a short video, write it in the challenge structure, and end by asking the viewers a question.">做一个自己的小挑战（比如一天只说中文），拍成短视频，按挑战类结构来写，最后问观众一个问题。</div></div>
 
+    <div class="folio" id="folio-idea"></div>
     <div id="fmt-hint"></div>
     <div id="pf-cover-wrap"></div>
 
@@ -195,6 +202,7 @@
     </div>
     <div class="pg">
 
+    <button class="rw-entry rw" type="button" onclick="PhraseLab.bank('post',5)">找表达 <span>Phrase bank</span> ↗</button><div class="folio" id="folio-plan"></div>
     <div class="pf-label">视频字幕稿 <span class="dim-en">Video script — challenge structure</span></div>
     <div class="pf-stage" style="border-color:#776151"><label for="pf-greet"><b style="color:#776151">打招呼</b> <span class="pf-en">Greeting</span></label><div class="pf-hint" data-en="Say hello to viewers and introduce yourself.">跟观众打个招呼，介绍一下自己。</div><textarea class="comment-area pf-in" id="pf-greet" rows="2" oninput="postInput()" placeholder="大家好，我是在美国学中文的……"></textarea></div>
     <div class="pf-stage" style="border-color:#436139"><label for="pf-hook"><b style="color:#436139">动机</b> <span class="pf-en">Motivation</span></label><div class="pf-hint" data-en="Why do this challenge? You can start with other people&#x27;s words: “你们留言都说……” (You all said in the comments…)">为什么做这个挑战？可以用别人的话开头：“你们留言都说……”</div><textarea class="comment-area pf-in" id="pf-hook" rows="2" oninput="postInput()" placeholder="你们留言都说，我来中国这么久，还不敢自己点外卖……"></textarea></div>
@@ -207,6 +215,7 @@
     </div>
     <div class="pg">
 
+    <button class="rw-entry rw" type="button" onclick="PhraseLab.bank('pf-q',6)">找互动问题 <span>Invite replies</span> ↗</button><div class="folio" id="folio-expect"></div>
     <label class="pf-label" for="pf-q">互动问题 <span class="dim-en">A question for your readers</span></label><div class="pf-hint" data-en="End with a question, for example “你们觉得我明天能成功吗？” (Do you think I can succeed tomorrow?)">用一个问题结尾，比如「你们觉得我明天能成功吗？」</div>
     <input class="name-input pf-in" id="pf-q" placeholder="比如：你们觉得我明天能成功吗？你们也来试试？" oninput="postInput()"/>
 
@@ -226,7 +235,9 @@
     <div class="pg">
     <div>
       <div class="pf-label" style="margin-top:6px">预览 <span class="dim-en">Preview</span></div>
+      <div class="folio" id="folio-compare"></div>
       <div class="note-card" id="note-preview"></div>
+      <div class="folio"><button type="button" class="fo-text" onclick="openPortfolio()">查看我的作品集 <span class="en-x">My portfolio</span> →</button></div>
       <div class="dim" id="post-publish" style="margin-top:14px"></div>
       <button type="button" class="sbtn" style="width:100%;margin-top:4px" onclick="pgSet('s-post',0)">修改我的视频笔记 Edit my video note</button>
     </div>
@@ -290,23 +301,19 @@
         <div style="margin-top:8px"><span style="color:#81535E;font-weight:500">最后 Finally：</span> 屏幕上出现花字「伪装失败」——丈母娘认出了他。<br><span class="en-auto" style="color:#776151;font-size:11px">On-screen text appears: “伪装失败” (disguise failed) — his mother-in-law recognises him.</span></div>
       </div>
     </div>
-    <button class="pbtn" onclick="markVideo();goScript()">下一步：读字幕稿 Next: read the script →</button>
+    <button class="pbtn" onclick="markVideo();goScript()">下一步 · 边听边读 Listen &amp; read →</button>
       <button type="button" class="en-tog" style="margin-top:10px" onclick="watchNext(2,true)">看看引导问题 / 再看一遍 See the guiding questions / watch again</button>
     </div>
   </div>
 
 
-  <!-- LESSON 1 · READ & LEARN (the script in short parts, one line at a time) -->
+  <!-- LESSON 1 · LISTEN & READ (the script in short parts, one line at a time) -->
   <div class="screen task-scr" id="s-script">
-    <div class="chip">Lesson 1 — 边读边学 Read &amp; learn</div>
-    <div class="rd-head"><div class="rd-bar"><i id="rd-fill"></i></div><span id="rd-n">1 / 12</span></div>
-    <div class="rd-tools">
-      <button type="button" class="rd-tool" id="sc-en-btn" onclick="toggleScriptEn()" aria-pressed="false">🌐 English</button>
-      <button type="button" class="rd-tool" id="rd-auto-btn" onclick="rdToggleAuto()" aria-pressed="true">🔊 自动朗读 Auto-read</button>
-      <button type="button" class="rd-tool" onclick="rdShowAll()">⏩ 整段 Show all</button>
-    </div>
-    <div id="rd-known"></div>
-    <div id="sc-list" class="rd-chat"></div>
+    <div class="chip">Lesson 1 — 边听边读 Listen &amp; read</div>
+    <button type="button" class="vs-entry" aria-haspopup="dialog" onclick="Study.open()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 16v-4a9 9 0 0 1 18 0v4M5 13h2v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zm14 0h-2v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2z"/></svg>
+      <span>逐句精听 <span class="en-x">Listen by sentence</span><small id="vs-resume">逐句暂停 · 合成朗读</small></span><strong>›</strong>
+    </button>
     <div id="rd-foot"></div>
   </div>
 
@@ -363,7 +370,7 @@
 
   <!-- CHALLENGE UNIT VIDEO LIBRARY (separate from the course home) -->
   <div class="screen" id="s-video-hub">
-    <div class="pg-hd"><div class="pg-tt"><small>第 1 单元 · 挑战类视频 <span class="pg-en">Unit 1 · Challenge videos</span></small><b>精讲视频</b></div></div>
+    <div class="pg-hd"><div class="pg-tt"><small>第 1 单元 · 挑战类视频 <span class="pg-en">Unit 1 · Challenge videos</span></small><b>课程目录 <i>Course</i></b></div></div>
     <div id="challenge-video-content"></div>
   </div>
 
@@ -373,7 +380,7 @@
   <!-- PRACTICE TAB -->
   <div class="screen" id="s-prac">
     <div class="pg-hd"><div class="pg-tt"><small>单词 · 游戏 · 查词 <span class="pg-en">Words · Games · Look-up</span></small><b>练习 <i>Practice</i></b></div></div>
-    <div id="prac-wb"></div>
+    <div class="rw" id="rw-lab"></div><div id="prac-wb"></div>
     <div class="mk-tools" id="prac-tools"></div>
     <div class="mk-list" id="prac-list"></div>
   </div>
@@ -516,24 +523,7 @@
   <!-- AUDIENCE CHECK (Lesson 4) -->
   <div class="screen task-scr" id="s-aud">
     <div class="chip">单元任务 — 对照观众 Audience check</div>
-    <div class="card">
-      <div class="sec-title">观众的反应和你想的一样吗？</div>
-      <div class="sec-sub" data-en="Compare what you hoped for with the comments you actually got on the class wall.">把你发帖前的想法，和同学在班级墙上的真实评论对照一下。</div>
-    </div>
-    <div class="card pl-card" id="aud-plan"></div>
-    <div class="card pl-card">
-      <div class="pl-q">同学们实际怎么回应？ <span class="en-x">How did classmates actually respond?</span></div>
-      <textarea class="pl-in" id="aud-real" rows="3" placeholder="大家评论说……" oninput="audSave()"></textarea>
-    </div>
-    <div class="card pl-card">
-      <div class="pl-q">下次怎么改？ <span class="en-x">What would you change?</span></div>
-      <div class="pl-dir" id="aud-fix">
-        <button type="button" class="pl-opt" data-v="word" onclick="audFix('word')"><b>换个说法</b><span class="en-x">Change the wording</span></button>
-        <button type="button" class="pl-opt" data-v="context" onclick="audFix('context')"><b>加一点背景</b><span class="en-x">Add context</span></button>
-        <button type="button" class="pl-opt" data-v="joke" onclick="audFix('joke')"><b>换个方式讲笑话</b><span class="en-x">Frame the joke differently</span></button>
-        <button type="button" class="pl-opt" data-v="none" onclick="audFix('none')"><b>不用改，和我想的一样</b><span class="en-x">No change: it went as I hoped</span></button>
-      </div>
-    </div>
+    <div id="folio-aud" class="folio"></div>
   </div>
 
   <!-- HEAR, READ OR SEE -->
@@ -638,13 +628,13 @@
     <div class="card"><div class="sec-sub" data-en="Open the form: ① write a comment for Tiedan&#x27;s video; ② choose one comment and reply with one sentence. You can use emoji and pictures.">打开问卷：① 给铁蛋的视频写一条评论；② 选一条评论回复一句。可以用表情和图片。</div></div>
     <div class="feed" id="form-feed"></div>
     <div class="reply-tip" data-en="To reply to another user, you can:">回复另一位网友，可以：<br>换一个比较 · 回答问题 · 纠正一下 · 说说你类似的经历</div>
-    <a class="pbtn doc-link" id="form-link" href="#" target="_blank" rel="noopener">打开问卷写评论和回复 Open the form to write your comment &amp; reply</a>
+    <button type="button" class="rw-entry rw" onclick="PhraseLab.bank()">找表达 <span>Phrase bank</span> ↗</button><a class="pbtn doc-link" id="form-link" href="#" target="_blank" rel="noopener">打开问卷写评论和回复 Open the form to write your comment &amp; reply</a>
     <label class="confirm-row"><input type="checkbox" id="form-done-chk" onchange="formDone(this.checked)"> 我已经提交了 I have submitted the form</label>
     <button type="button" class="pbtn" id="form-next" style="margin-top:12px;display:none" onclick="goPeer()">下一步：评论同学的视频笔记 Next: comment on classmates →</button>
     </div>
     <div class="pg-off" hidden>
     <div class="pg-h">写你的评论 <span class="en-auto">Write your comment</span></div>
-    <textarea class="comment-area" id="comment-input" placeholder="在这里写你的评论 / Write your comment here..."></textarea>
+    <button type="button" class="rw-entry rw" onclick="PhraseLab.bank('comment-input')">找表达 <span>Phrase bank</span> ↗</button><textarea class="comment-area" id="comment-input" placeholder="在这里写你的评论 / Write your comment here..."></textarea>
     <div class="rich-bar">
       <div class="emoji-bar" id="emoji-bar-comment" role="group" aria-label="插入表情 Insert emoji"></div>
       <label class="img-btn" for="comment-img-input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17l-5-5-9 8"></path></svg>加图片 Add image</label>
@@ -727,37 +717,10 @@
   </div>
 
   <!-- WRITE SUMMARY -->
-  <div class="screen" id="s-write-summary">
-    <div class="chip">完成 Complete</div>
-    <div style="text-align:center;padding:20px 0 12px">
-      <div class="mark"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></div>
-      <div style="font-size:18px;font-weight:600;font-family:var(--serif);color:#1F1A17;margin-bottom:4px" data-ins="1" data-en="You finished the four lessons of this unit: language basics, reading, posting, commenting">你完成了这个单元的四个 Lesson：语言基础、看懂、发帖、评论</div>
-      <div style="font-size:13px;color:#776151">Navigate Chinese Social Media</div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
-      <div style="background:#F8F2ED;border-radius:12px;padding:12px 14px">
-        <div style="font-size:11px;font-weight:600;color:#7F4B1E;margin-bottom:4px">✓ Lesson 1 — 语言基础 Language basics</div>
-        <div style="font-size:12px;color:#1F1A17" data-en="You read the video&#x27;s subtitle script and practised its key words and sentence patterns.">你读了视频的字幕稿，练习了里面的重点词和句式。</div>
-      </div>
-      <div style="background:#E5EEE2;border-radius:12px;padding:12px 14px">
-        <div style="font-size:11px;font-weight:600;color:#436139;margin-bottom:4px">✓ Lesson 2 — 理解 Understand</div>
-        <div style="font-size:12px;color:#1F1A17" data-en="You understood what the video is saying, who is talking to whom, how the video develops step by step, and why so many people came to comment.">你看懂了视频在说什么、谁在对谁说、视频怎么一步一步展开，也明白了为什么这么多人来评论。</div>
-      </div>
-      <div style="background:#F5EDE6;border-radius:12px;padding:12px 14px">
-        <div style="font-size:11px;font-weight:600;color:#8B5221;margin-bottom:4px">✓ Lesson 3 — 发帖 Post</div>
-        <div style="font-size:12px;color:#1F1A17" data-en="You made a Xiaohongshu video note of your own using the challenge structure, and posted it on the class wall.">你用挑战类结构做了一条自己的小红书视频笔记，并发到了班级墙。</div>
-      </div>
-      <div style="background:#F5EDE6;border-radius:12px;padding:12px 14px">
-        <div style="font-size:11px;font-weight:600;color:#395C61;margin-bottom:4px">✓ Lesson 4 — 评论 Comment</div>
-        <div style="font-size:12px;color:#1F1A17" data-en="You found three types of real comments in the danmu, thought about why the most-liked comment is popular, wrote a comment and a reply in Chinese, and commented on your classmates&#x27; video notes.">你在弹幕里找出了三类真实评论，想了想点赞最多的评论为什么受欢迎，还用中文写了评论、回复，也评论了同学的视频笔记。</div>
-      </div>
-    </div>
-    <div class="ins"><div class="inslbl">最重要的一课 The key lesson</div>
-    <div class="instxt" data-en="A good comment should stick to the video and sound like something a user would say. If people like it and reply, you wrote it right.">好评论要贴着视频说，也要像网友说的话。有人点赞、有人回复，就说明写对了。</div></div>
-    <button class="pbtn" onclick="finishL2()">查看最终得分 See my score →</button>
+  <div class="screen rw" id="s-write-summary">
+    <div class="rw-head"><h1>项目回顾 <small>Project review</small></h1></div>
+    <div id="rw-review"></div>
   </div>
-
-  <!-- RESULTS -->
   <div class="screen" id="s-result">
     <div class="result-card">
       <div class="re mark" id="re"></div>
@@ -783,7 +746,7 @@
       <button type="button" role="tab" id="vt-spoken" onclick="setVocabTab('spoken')">口语 Spoken</button>
     </div>
     <div class="voice-pick" role="radiogroup" aria-label="发音 Voice"><span class="vp-lbl">发音 <i class="en-auto">Voice</i></span><button type="button" role="radio" class="voice-opt" data-v="f" onclick="setVoice('f')">AI 女声 <i class="en-auto">Female</i></button><button type="button" role="radio" class="voice-opt" data-v="m" onclick="setVoice('m')">AI 男声 <i class="en-auto">Male</i></button></div>
-    <button type="button" class="pr-hub" style="margin:8px 0" onclick="prDeck=vocabSaved().length?'v':'tyler';S.book=prDeck;goCards()">🔥 练习单词 <span>Practise words · 3 min</span></button>
+    <button type="button" class="pr-hub rw" style="margin:8px 0" id="px-review" onclick="PhraseLab.review()">练习 Practice</button>
     <button type="button" class="sbtn" style="margin:0 0 8px" onclick="goPaste()">🔍 查词 <span style="font-weight:500;color:var(--ink3)">Look up a word</span></button>
     <div id="vocab-body"></div>
   </div>
@@ -791,7 +754,7 @@
   <!-- REPORT (for screenshot / PDF submission) -->
   <div class="screen" id="s-report">
     <div class="pg-hd"><div class="pg-tt"><small><span id="me-name-s">我的学习</span> <span class="pg-en">My learning</span></small><b>我的 <i>Me</i></b></div></div>
-    <div id="me-prog"></div>
+    <div class="rw no-print" id="rw-tools"></div><div id="me-prog"></div>
     <div id="me-tools" class="no-print"></div>
     <details class="me-rec" id="me-rec"><summary>学习记录（交给老师） <span>Learning record for your teacher</span></summary>
     <div class="card">
@@ -809,7 +772,7 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<nav class="tabbar no-print" id="tabbar" aria-label="主要页面 Main pages"><button type="button" class="tab" data-scr="s-hub" onclick="backToHub()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v11a2.5 2.5 0 0 0-2.5-2.5H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v11a2.5 2.5 0 0 1 2.5-2.5H21z"/></svg><span>学习</span><small class="tab-en">Learn</small></button><button type="button" class="tab" data-scr="s-prac" onclick="goPrac()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="12" height="13" rx="2"/><path d="M8 4.5h10.5a2 2 0 0 1 2 2V17"/></svg><span>练习</span><small class="tab-en">Practice</small></button><button type="button" class="tab" data-scr="s-report" onclick="showReport()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span>我的</span><small class="tab-en">Me</small></button></nav>
+<nav class="tabbar no-print rw" id="tabbar" aria-label="主要页面 Main pages"><button type="button" class="tab" data-scr="s-hub" onclick="goHome()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v11a2.5 2.5 0 0 0-2.5-2.5H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v11a2.5 2.5 0 0 1 2.5-2.5H21z"/></svg><span>学习</span><small class="tab-en">Learn</small></button><button type="button" class="tab" data-scr="s-discover" onclick="goDiscover()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.6"/><path d="m16 8-2 6-6 2 2-6Z"/></svg><span>发现</span><small class="tab-en">Discover</small></button><button type="button" class="tab" data-scr="s-prac" onclick="goPrac()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="12" height="13" rx="2"/><path d="M8 4.5h10.5a2 2 0 0 1 2 2V17"/></svg><span>练习</span><small class="tab-en">Practice</small></button><button type="button" class="tab" data-scr="s-report" onclick="showReport()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span>我的</span><small class="tab-en">Me</small></button></nav>
 <div id="wb-sheet" class="wb-sheet" hidden onclick="if(event.target===this)wbClose()"><div class="wb-panel" id="wb-panel"></div></div>
 <nav class="tasknav no-print" id="tasknav" aria-label="任务导航 Task navigation"></nav>
 <div id="pop" class="pop no-print" hidden role="dialog" onclick="if(event.target===this)popHide()"></div>
@@ -827,6 +790,119 @@
   </div>
   <button type="button" class="guide-av" id="guide-av" aria-label="奥莉：点我看提示 Tap Ollie for a tip" aria-expanded="false" onclick="guideToggle()"><span class="dg" aria-hidden="true"><i class="dg-tl" style="background-image:var(--dg-tail)"></i><i class="dg-b" style="background-image:var(--dg-body)"></i><i class="dg-b dg-sc" style="background-image:var(--dg-scarfb)"></i><span class="dg-h"><i style="background-image:var(--dg-head)"></i><i class="dg-lid" style="background-image:var(--dg-lids)"></i><i class="dg-hp" style="background-image:var(--dg-happy)"></i><i class="dg-m" style="background-image:var(--dg-mouth)"></i><b class="dg-st"></b><b class="dg-st"></b><b class="dg-st"></b><b class="dg-st"></b><b class="dg-toy"></b></span><i class="dg-b dg-sc" style="background-image:var(--dg-scarf)"></i><span class="dg-z"><b>Z</b><b>z</b><b>z</b></span></span></button>
 </div>
+<dialog id="vs-dialog" aria-labelledby="vs-title">
+  <div class="vs-main" id="vs-main">
+    <header class="vs-head">
+      <button type="button" id="vs-back" autofocus aria-label="返回 Back">‹ <span>返回</span></button>
+      <h2 id="vs-title">边听边读 <small id="vs-book"></small><small>Listen &amp; read</small></h2>
+      <button type="button" id="vs-media" aria-label="选择音频或本地视频 Choose media">本地视频</button>
+    </header>
+    <div class="vs-work">
+      <aside id="vs-side">
+        <div id="vs-cover">
+          <b id="vs-book-name"></b>
+          <h3 id="vs-book-title"></h3>
+          <p id="vs-author"></p>
+        </div>
+        <div id="vs-chapters" aria-label="选段 Chapters"></div>
+        <div id="vs-movie" hidden>
+          <video id="vs-video" playsinline controls preload="metadata"></video>
+          <div id="vs-markers">
+            <p id="vs-mark-info"></p>
+            <div class="vs-actions"><button type="button" id="vs-mark">标记起点</button><button type="button" id="vs-undo">撤销</button></div>
+          </div>
+        </div>
+      </aside>
+      <section class="vs-content">
+        <div class="vs-section">
+          <select id="vs-part" aria-label="选择片段 Choose a part"></select>
+          <button type="button" id="vs-prev" aria-label="上一段 Previous part">‹</button>
+          <button type="button" id="vs-next" aria-label="下一段 Next part">›</button>
+        </div>
+        <div id="vs-focus"></div>
+        <div class="vs-options">
+          <span id="vs-kind"></span>
+          <button type="button" id="vs-step" aria-label="逐句停 Pause after each sentence" aria-pressed="true">逐句停</button>
+          <button type="button" id="vs-scenes" aria-pressed="false" aria-label="画面提示 Scene notes">画面</button>
+          <button type="button" id="vs-trans" aria-pressed="false">译文 EN</button>
+        </div>
+        <div id="vs-lines" role="region" aria-label="可点读字幕 Interactive transcript" tabindex="0"></div>
+      </section>
+    </div>
+    <footer class="vs-footer">
+      <div id="vs-message" role="status" aria-live="polite"></div>
+      <div id="vs-progress" aria-hidden="true"></div>
+      <div class="vs-transport">
+        <select id="vs-speed" aria-label="播放速度 Speed">
+          <option value="0.65">0.65×</option><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option>
+        </select>
+        <button type="button" id="vs-rewind" aria-label="倒退五秒 Back five seconds">↶ 5s</button>
+        <button type="button" id="vs-before" aria-label="上一句 Previous line"><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zm14 0L9 12l10 7z"/></svg></button>
+        <button type="button" id="vs-play" aria-label="播放 Play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>
+        <button type="button" id="vs-after" aria-label="下一句 Next line"><svg viewBox="0 0 24 24"><path d="M17 5h2v14h-2zM5 5l10 7-10 7z"/></svg></button>
+        <button type="button" id="vs-loop" aria-pressed="false" aria-label="单句循环 Repeat line"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 014-4h11M7 22l-3-3 3-3m13-3v2a4 4 0 01-4 4H5M11 10l1.5-1v6"/></svg></button>
+      </div>
+    </footer>
+  </div>
+  <div id="vs-overlay" hidden>
+    <section id="vs-sheet" role="dialog" aria-labelledby="vs-sheet-title" aria-modal="true">
+      <button type="button" id="vs-dismiss" aria-label="关闭 Close">×</button>
+      <h3 id="vs-sheet-title"></h3>
+      <div id="vs-analysis" hidden>
+        <div class="vs-original-card">
+          <div class="vs-caption"><span id="vs-caption"></span>
+            <button type="button" id="vs-hear" aria-label="听合成朗读 Play model audio">▷ 听配音</button>
+          </div>
+          <p id="vs-quote"></p>
+        </div>
+        <nav id="vs-tabs" role="tablist" aria-label="讲解内容 Sentence guide">
+          <button type="button" role="tab" aria-controls="vs-detail" id="vs-easy" aria-selected="true">句意<small>Meaning</small></button>
+          <button type="button" role="tab" aria-controls="vs-detail" id="vs-keywords" aria-selected="false">重点词汇<small>Key words</small></button>
+          <button type="button" role="tab" aria-controls="vs-detail" id="vs-structure" aria-selected="false">句式<small>Structure</small></button>
+          <button type="button" role="tab" aria-controls="vs-detail" id="vs-context" aria-selected="false">语境<small>Context</small></button>
+        </nav>
+        <div id="vs-detail" role="tabpanel" tabindex="0"></div>
+        <p id="vs-feedback" role="status"></p>
+      </div>
+      <div id="vs-notes" hidden>
+        <p id="vs-noted-line"></p>
+        <textarea id="vs-textarea" aria-label="我的笔记 My notes" placeholder="写下你想记住的表达…  Add a note" maxlength="1600" rows="5"></textarea>
+        <div class="vs-actions"><button type="button" id="vs-note-cancel">取消</button><button type="button" id="vs-note-save">保存笔记 · Save</button></div>
+      </div>
+      <div id="vs-term" hidden>
+        <p id="vs-pinyin"></p>
+        <p id="vs-definition"></p>
+        <div class="vs-example">
+          <small>原句 · In the video</small>
+          <p id="vs-original"></p><p id="vs-translation"></p>
+        </div>
+        <div id="vs-note"></div>
+        <div id="vs-sample" class="vs-example"></div>
+        <div class="vs-actions"><button type="button" id="vs-say">听发音</button><button type="button" id="vs-again">听原句</button><button type="button" id="vs-save"></button></div>
+        <p id="vs-tip" role="status"></p>
+      </div>
+      <div id="vs-files" hidden>
+        <p>默认使用课程配音跟听。小红书原片仍在站外播放。</p>
+        <div class="vs-actions"><button type="button" id="vs-use-audio">合成朗读</button><button type="button" id="vs-use-video" hidden>切回本地视频</button></div>
+        <label>1　选择同一版本的原片 <small>Video</small><input type="file" id="vs-mp4" accept="video/*,.mp4,.mov,.webm"></label>
+        <label>2　导入字幕时间轴 <small>SRT / WebVTT</small><input type="file" id="vs-srt" accept=".srt,.vtt,text/vtt"></label>
+        <p id="vs-info" role="status"></p>
+        <p id="vs-cue-help"></p>
+        <p lang="en" id="vs-cue-en"></p>
+        <div class="vs-actions"><button type="button" id="vs-export" hidden>导出双语 VTT</button><button type="button" id="vs-remove" hidden>移除本地文件</button></div>
+      </div>
+    </section>
+  </div>
+</dialog>
+<script>
+  if(location.protocol==='file:'){
+    var lessonAudio=document.createElement('script');
+    lessonAudio.src='lesson-audio.js';
+    window.lessonAudioReady=new Promise(function(done){lessonAudio.onload=lessonAudio.onerror=done;});
+    document.head.appendChild(lessonAudio);
+  }
+</script>
+
 <script src="data.js"></script>
 <script src="app.js"></script>
 <style>
